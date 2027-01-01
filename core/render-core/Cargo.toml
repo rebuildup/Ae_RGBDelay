@@ -1,0 +1,16 @@
+[package]
+name = "render-core"
+description = "RGBDelay pixel-composition core (AE-independent, pure Rust)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "MIT"
+
+[lints.rust]
+# The algorithm library is pure safe Rust by design; all unsafe lives in the
+# render-ffi boundary crate. Rendering happens through slices, not pointers.
+unsafe_code = "forbid"
+
+[dev-dependencies]
+serde_json = "1"
+sha2 = "0.10"

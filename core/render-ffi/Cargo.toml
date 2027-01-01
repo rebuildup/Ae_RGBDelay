@@ -1,0 +1,21 @@
+[package]
+name = "render-ffi"
+description = "C ABI boundary for the RGBDelay render core (hosted by the C++ effect)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "MIT"
+
+[dependencies]
+render-core = { path = "../render-core" }
+
+[lib]
+# staticlib: linked into the Win (vcxproj) and Mac (XcodeGen) plugin builds.
+# rlib: allows cargo test integration tests. A cdylib is not used by any
+# platform target (the plugin hosts a staticlib), see docs/build-rust-core.md.
+name = "rgbdelay_render"
+crate-type = ["staticlib", "rlib"]
+
+[dev-dependencies]
+serde_json = "1"
+sha2 = "0.10"

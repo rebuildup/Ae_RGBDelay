@@ -419,3 +419,6 @@ Desktop.ini
 
 # ref harness build output
 ref/build/
+
+# Rust render-core workspace (Issue #4)
+/core/target/

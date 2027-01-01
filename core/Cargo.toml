@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["render-core", "render-ffi", "bench"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+# Reference harness is compiled at -O2; use the same optimization level for
+# the Rust core so bench comparisons are like-for-like.
+opt-level = 2
