@@ -481,6 +481,9 @@ static int generate_golden(const char* out_root) {
     return failures;
 }
 
+#ifndef RGBDELAY_REF_LIB_ONLY
+// Standalone golden generator (make -C ref golden). The bench library build
+// (cc crate) defines RGBDELAY_REF_LIB_ONLY and links without this main.
 int main(int argc, char** argv) {
     if (argc >= 3 && std::strcmp(argv[1], "--golden") == 0) {
         return generate_golden(argv[2]);
@@ -488,3 +491,4 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: harness --golden <output-dir>\n");
     return 2;
 }
+#endif
