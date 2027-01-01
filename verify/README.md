@@ -7,7 +7,7 @@ ADR-0003 参照。NOT_RUN の項目は成功扱いしない。
 |---|---|---|---|
 | `contract/` | 旧実装から再抽出した契約（contract.json）と一致検査（`bun verify/contract/extract.ts`） | **実装済・green** | ubuntu（局所/CI） |
 | `golden/` | 固定入力と期待値（raw dump + manifest.json）。ref harness（旧 C++ カーネルを改変なく compile）が生成 | **実装済**（12ケース = 6条件×深度8/16。再現: `mise run verify:golden`） | ubuntu（局所/CI） |
-| `aexlo/` | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較（`compare.ts`）。失敗分類: LOAD_ERROR / SUITE_MISSING / STUBBED / TIMEOUT / RENDER_DIFF / CRASH | **入口実装済・NOT_RUN**（SDK token 失効。`.github/workflows/verify.yml` workflow_dispatch） | CI win x64 + mac arm64 |
+| `aexlo/` | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較（Rust driver、**aexlo `=0.4.0` pin・Cargo.lock commit**）。失敗分類: LOAD_ERROR / SUITE_MISSING / STUBBED / TIMEOUT / RENDER_DIFF / CRASH | **driver実装済・compile検証green（core.yml `aexlo-driver` job で cargo check --locked）・実行NOT_RUN**（SDK token 失効。`verify.yml` workflow_dispatch） | 実行: CI win x64 + mac arm64 / compile: ubuntu CI |
 | `ae-a8n/` | 実 AE 手順（旧版プロジェクトのコピーを開き値読戻し・変更・描画・固有条件確認）。手順12段と期待結果は `ae-a8n/README.md` | **入口実装済・NOT_RUN**（AEホスト不在） | AE が入った macOS/Windows ホスト |
 | `bench/` | criterion による kernel 性能測定と結果保存（results-<date>.json + 環境・コマンド・判定） | **実装済**（2027-01-01 分あり。ADR-0005） | ubuntu（局所） |
 
