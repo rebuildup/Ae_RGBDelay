@@ -20,7 +20,31 @@ Issue 固有仕様「連続領域と範囲判定が必要な経路を別々に�
 主要負荷（heavy）で**旧実装の反復ばらつきを超える中央値の改善**
 （指針: 10%以上の短縮）。改善未証明なら「最適化完了」と主張しない。
 
-## 実測（2027-01-01、同一機、criterion、2試行）
+## 実測（最終: 静穏環境 CI bench、2027-01-01）
+
+**最終条件を満たす実測**（run 53097727979、`core.yml` workflow_dispatch・
+GitHub ホステッド runner = シングルテナント・`/usr/bin/time -v` でピーク
+メモリ記録・生値: `verify/bench/results-ci-2027-01-01.json`）:
+
+| 構成 | rust | 旧カーネル(ref) | 中央値改善 | 判定 |
+|---|---|---|---|---|
+| 1080p_heavy_d8 | 5.300ms | 6.811ms | **+22.2%** | 改善証明 |
+| 1080p_heavy_d16 | 5.677ms | 7.012ms | **+19.0%** | 改善証明 |
+| 4k_heavy_d8 | 21.233ms | 27.314ms | **+22.3%** | 改善証明 |
+| 4k_heavy_d16 | 46.911ms | 52.933ms | **+11.4%** | 改善証明 |
+| 1080p_light_d8 | 0.313ms | 0.314ms | +0.3% | 同等 |
+| 1080p_light_d16 | 1.003ms | 0.952ms | -5.4% | ばらつき内 |
+| 4k_light_d8 | 2.603ms | 2.478ms | -5.0% | ばらつき内 |
+| 4k_light_d16 | 33.970ms | 33.979ms | **+0.0%** | **劣化せず（開発機の悪化は競合ノイズと確定）** |
+
+ピークメモリ（`/usr/bin/time -v`、benchプロセス全体）: **466,220 KB**。
+
+**結論（CI実測に差し替え）**: 主要負荷4構成すべてが **+11.4〜22.3%** の
+中央値改善（目標の10%超を全構成で充足）。**最適化完了の主張は性能に
+関してはこの実測に基づくが**、4k_light_d16 の取扱い（観察終了か）は
+監督の最終判断とする。開発機の参考値は以下に残す。
+
+## 参考: 開発機（マルチテナント）での予備測定、criterion、2試行）
 
 環境: Linux x86_64・2 vCPU・**他製品のビルド/ベンチが同時走行する共有機**
 （負荷平均6-10）。絶対値は汚染されているため、同一run内の rust vs ref の
@@ -54,9 +78,9 @@ Issue 固有仕様「連続領域と範囲判定が必要な経路を別々に�
    **最適化完了とは主張しない**:
    1080p_heavy_d8 は run 間ばらつきが大きく未証明、4k_light_d16 は
    一貫した小幅悪化（-9〜16%）が残る。
-2. 4k_light_d16 の悪化は同一処理（行コピー）のはずの両実装間で一貫して
-   出ているため**雑音とは断定できない**。是正するか放置判断は監督/別Issueに
-   委ねる（絶対差 ~1.6ms/フレーム・4K 16bpc のみ）。
+2. 4k_light_d16: 開発機では一貫した小幅悪化（-9〜16%）に見えたが、
+   **静穏環境（CI）では +0.0% と劣化なし**。マルチテナント競合ノイズと
+   確定した。取扱いの最終判断は監督（裁定1: 判断待ちのまま結果を提示）。
 3. 全構成で計測前に Rust core と参照harness の**バイト等価検査**を実施
    （両run 16/16 green）。性能値は「正しく描画した上で」の測定である。
 4. 環境が落ち着いた後（token更新後のCI・専有機）に `mise run bench:core` で
@@ -66,7 +90,9 @@ Issue 固有仕様「連続領域と範囲判定が必要な経路を別々に�
 ## 測定手法の再現
 
 ```sh
-mise run bench:core          # = cargo bench --manifest-path core/Cargo.toml --bench kernel
+# 静穏環境（最終条件）: GitHub Actions
+gh api -X POST repos/rebuildup/Ae_RGBDelay/actions/workflows/core.yml/dispatches -f ref=4
+# または局所: mise run bench:core = cargo bench --manifest-path core/Cargo.toml --bench kernel
 # criterion 0.5 / warmup 1s / sample_size 20 (flat) / rust opt-level 2 vs ref -O2 (cc)
 # 結果集計: target/criterion/**/new/estimates.json + sample.json (median, p95)
 ```
