@@ -307,7 +307,7 @@ PF_Err EffectMain(
     switch (cmd) {
     case PF_Cmd_ABOUT: {
         const char* info =
-            "RGBDelay v1.0.0\n"
+            "RGBDelay v1.1.0\n"
             "Copyright (C) 2024 Tsuyoshi Okumura/Hotkey ltd.\n"
             "All Rights Reserved.\n"
             "\n"

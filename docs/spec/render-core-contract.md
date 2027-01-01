@@ -19,7 +19,7 @@
 | Support URL (コード) | `https://github.com/rebuildup/Ae_RGBDelay` | `RGBDELAY_SUPPORT_URL` |
 | Entry point | `EffectMain` | PiPL (.r/.rc), `RGBDelay.h` |
 | PiPL resource ID | 16000 | `RGBDelayPiPL.r` / `Win/RGBDelayPiPL.rc` |
-| バージョン | 1.0.0 (develop) build 1 / PiPL effect version `524289` | `RGBDelay.h`, PiPL |
+| バージョン | 1.1.0 (develop) build 1 / PiPL effect version `557057`（release PR で更新） | `RGBDelay.h`, PiPL |
 
 ### 1.1 既存不整合（記録のみ・修正しない）
 
@@ -151,4 +151,4 @@ AcStatus rgbdelay_render_frame(const AcParams* params, AcBuffer* output, AcStatu
 - PiPL 登録名・match name（Win `ADBE RGBDelay` を含む）・category・サポートURL。
 - パラメータ順序・名前・disk ID・既定値(-1/-2/-3)・範囲 → 保存値の読戻し互換。
 - 出力画素: 範囲外ゼロ画素・最大α合成・深度8/16。
-- バージョン番号（PiPL 524289 相当）は本Issueでは変更しない。
+- バージョン番号は Issue #4 では変更しない（release PR で 1.1.0 / PiPL `557057` に更新済み）。

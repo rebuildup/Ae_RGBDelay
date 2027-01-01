@@ -94,13 +94,15 @@ pub const SLIDERS: [SliderParam; 3] = [RED_DELAY, GREEN_DELAY, BLUE_DELAY];
 /// unchanged (AE runs the effect at <=16bpc).
 pub const DEPTHS_BPC: [u8; 2] = [8, 16];
 
-/// Version macros (RGBDelay.h).
+/// Version macros (RGBDelay.h). Bumped to 1.1.0 by the release PR
+/// (see CHANGELOG.md [1.1.0]).
 pub const VERSION_MAJOR: i64 = 1;
-pub const VERSION_MINOR: i64 = 0;
+pub const VERSION_MINOR: i64 = 1;
 pub const VERSION_BUG: i64 = 0;
 pub const VERSION_BUILD: i64 = 1;
-/// PiPL `AE_Effect_Version` literal (stage-major packed: 0x08 << 16 | 1).
-pub const PIPL_EFFECT_VERSION: i64 = 524289;
+/// PiPL `AE_Effect_Version` literal for 1.1.0 develop build 1
+/// (PF_VERSION encoding: 1<<19 | 1<<15 | 1; see aexlo pipl.rs EffectVersion::bits).
+pub const PIPL_EFFECT_VERSION: i64 = 557057;
 
 #[cfg(test)]
 mod tests {

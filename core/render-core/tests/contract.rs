@@ -37,7 +37,15 @@ fn identity_matches_contract() {
         c["identity"]["version"]["pipl_effect_version"]
             .as_i64()
             .unwrap(),
-        params::PIPL_EFFECT_VERSION
+        524289,
+        "contract.json pins the LEGACY baseline version (1.0.0, baseline SHA 428212af); \
+         only the release PR may change it (see CHANGELOG [1.1.0])"
+    );
+    assert_eq!(
+        params::PIPL_EFFECT_VERSION,
+        557057,
+        "release version 1.1.0 develop build 1 (PF_VERSION: 1<<19 | 1<<15 | 1); \
+         the legacy baseline pin above stays at 524289 on purpose"
     );
     assert_eq!(
         c["pipl"]["win"]["match_name"].as_str().unwrap(),
