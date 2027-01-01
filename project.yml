@@ -37,6 +37,22 @@ targets:
         optional: false
     dependencies:
       - sdk: Cocoa.framework
+    # Rust render core (Issue #4): build the staticlib for both Apple
+    # silicon and Intel and lipo them into one archive before compiling the
+    # C++ sources. Requires rustup targets aarch64-apple-darwin and
+    # x86_64-apple-darwin (see docs/build-rust-core.md).
+    preBuildScripts:
+      - name: Build Rust render core
+        script: |
+          set -e
+          cd "$SRCROOT/core"
+          cargo build --release -p render-ffi --target aarch64-apple-darwin
+          cargo build --release -p render-ffi --target x86_64-apple-darwin
+          mkdir -p build/core
+          lipo -create \
+            target/aarch64-apple-darwin/release/librgbdelay_render.a \
+            target/x86_64-apple-darwin/release/librgbdelay_render.a \
+            -output build/core/librgbdelay_render.a
     settings:
       base:
         INFOPLIST_FILE: Mac/RGBDelay.plugin-Info.plist
@@ -78,6 +94,10 @@ targets:
         CODE_SIGNING_REQUIRED: YES
         CODE_SIGNING_ALLOWED: YES
         OTHER_CODE_SIGN_FLAGS: "--timestamp=none"
+        # Link the Rust render core staticlib (built by the pre-build script).
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "$(SRCROOT)/core/build/core/librgbdelay_render.a"
       configs:
         Debug:
           ONLY_ACTIVE_ARCH: YES
