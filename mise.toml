@@ -1,13 +1,23 @@
 # Auxiliary project-local tooling; AE SDK/build toolchain ownership is unchanged.
+# Skills: pinned by skills-lock.json (aude-skills v0.21.0, commit 1f0a4c5a33ad1a9d7294b98f1b15afc1de375df2).
 
 [tools]
-bun = "1.4.2"
-
-[tasks.skills-list]
-run = "bunx skills add rebuildup/project-init --list"
+bun = "1.4.5"
 
 [tasks.skills-bootstrap]
-run = "bunx skills add rebuildup/project-init --skill '*' --agent claude-code --agent codex -y"
+description = "Restore the pinned skills from skills-lock.json (frozen)"
+run = "bunx skills install --frozen-lockfile"
+
+[tasks.skills-list]
+description = "List installed skills"
+run = "bunx skills list"
 
 [tasks.skills-update]
+description = "Update project skills; follow the skill-selection skill before running"
 run = "bunx skills update -p -y"
+
+# [tasks.test:core]
+# description = "Run the SDK-free Rust core tests (core/ workspace)"
+# run = "cargo test --workspace"
+# NOTE: core/ is introduced by Issues #4/#6 (render-core Rust workspace).
+# Keep this task commented out until core/Cargo.toml exists.
