@@ -24,6 +24,7 @@
     "expected": "6c6f715a6a21a8ccb396158211e4986ca75ab130bc9b9e5b987954dce219fb70"
   },
   "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "comparison_provenance": "values are the reference self-comparison at generation; the committed fixtures are asserted equal to 0 by the Rust core golden test (core/render-core/tests/golden.rs computes max_abs_err/diff bytes and requires byte-exact equality; nonfinite is 0 by construction - integer depths only)",
   "padding_byte": 204,
   "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
   "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",

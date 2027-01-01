@@ -102,6 +102,12 @@ struct BufferInfo {
 
 /// Validate one buffer's metadata (never dereferences).
 ///
+/// Zero extents are rejected with `AcStatus::InvalidGeometry`: an intentional
+/// fail-closed hardening over the legacy behavior (the old kernel iterated an
+/// empty area and returned success/no-op). Documented deviation in
+/// docs/spec/render-core-contract.md (6); unreachable from AE, which never
+/// hands an effect a zero-area world.
+///
 /// SAFETY: the caller guarantees `buf` points to a valid `AcBuffer` for the
 /// duration of this call; this function only reads the metadata struct.
 unsafe fn validate_buffer(buf: &AcBuffer) -> Result<BufferInfo, AcStatus> {
@@ -164,6 +170,32 @@ pub(crate) fn contained(f: impl FnOnce() -> Result<(), AcStatus>) -> AcStatus {
         Ok(Ok(())) => AcStatus::Ok,
         Ok(Err(e)) => e,
         Err(_) => AcStatus::Panic,
+    }
+}
+
+#[cfg(test)]
+mod containment_tests {
+    use super::*;
+
+    #[test]
+    fn injected_panic_is_contained_as_status_panic() {
+        // Failure injection for the panic-containment idiom itself: a panic
+        // inside the dispatch closure must surface as AcStatus::Panic and
+        // must never unwind out of `contained` (SUPERVISION.md 5.2).
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {})); // silence the injected panic
+        let status = contained(|| panic!("injected panic for the FFI boundary test"));
+        std::panic::set_hook(prev);
+        assert_eq!(status, AcStatus::Panic);
+    }
+
+    #[test]
+    fn contained_ok_and_error_paths() {
+        assert_eq!(contained(|| Ok(())), AcStatus::Ok);
+        assert_eq!(
+            contained(|| Err(AcStatus::BufferTooSmall)),
+            AcStatus::BufferTooSmall
+        );
     }
 }
 

@@ -175,15 +175,15 @@
     }
   },
   "conclusion": {
-    "verdict": "improvement demonstrated on the primary heavy loads in 3 of 4 configurations; NOT claiming optimization complete",
+    "verdict": "strict drift-exceeding improvement on 2 of 4 primary heavy configs (1080p_heavy_d16, 4k_heavy_d8); 4k_heavy_d16 is direction-consistent only; NOT claiming optimization complete; final condition is the quiet-environment CI bench job",
     "primary_loads": "heavy = three distinct reference times with differing origins/extents (per-pixel bounds-checked composition); light = same-source fast path",
     "median_improvement_run2": {
       "1080p_heavy_d8": "+7.0% (ref run-to-run drift 20.3% -> unproven at this config)",
       "1080p_heavy_d16": "+41.5% (run1: +20%; exceeds ref drift 11.2%)",
       "4k_heavy_d8": "+37.1% (run1: +41%; exceeds ref drift 11.4%)",
-      "4k_heavy_d16": "+27.7% (run1: +23%; exceeds ref drift 30.1% borderline but directionally consistent)"
+      "4k_heavy_d16": "+27.7% (run1: +23%; direction-consistent only - ref drift 30.1% NOT strictly exceeded)"
     },
-    "regressions": "4k_light_d16 median -9.2% (run1: -16%): consistently slower across both runs; within the contention noise band but directionally consistent -> flagged for follow-up, not claimed as noise-free",
+    "regressions": "4k_light_d16 median -9.2% (run1: -16%): consistently slower across both runs; PENDING supervisor decision - remediate or observe - final call on the CI bench actuals (ADR-0005)",
     "caveat": "2-vCPU shared machine with concurrent builds/benches of other AE products (load 6-10). Run-to-run drift reaches 51% on light loads. Numbers are directional evidence, not clean-room measurements."
   }
 }

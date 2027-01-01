@@ -243,6 +243,11 @@ static PF_Err Render(
 
         AcStatus core_status = AcStatus_Ok;
         const AcStatus st = rgbdelay_render_frame(&core_params, &out_buf, &core_status);
+        // NOTE: the core fails closed on invalid world metadata (e.g. a
+        // zero-area world returns AcStatus_InvalidGeometry where the legacy
+        // kernel returned success/no-op) - an intentional, documented
+        // hardening (docs/spec/render-core-contract.md 6), not reachable
+        // through AE's effect calls.
         if (st != AcStatus_Ok) {
             // The core owns buffer validation, offset arithmetic (including
             // the legacy safe_sub overflow fallback), the same-source fast

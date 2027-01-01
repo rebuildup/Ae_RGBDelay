@@ -8,9 +8,16 @@
  * Run: bun verify/contract/extract.ts
  */
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 
 const repoRoot = new URL("../..", import.meta.url).pathname;
-const read = (p: string) => readFileSync(`${repoRoot}${p}`, "utf8");
+// The contract is extracted from the LEGACY implementation at the pinned
+// baseline SHA (pre render-core migration). Reading the baseline (not the
+// working tree) keeps the check faithful to the "extracted from the old
+// implementation" claim even after the host layer changes.
+const BASELINE_SHA = "428212af2793f27e65af5fab483c55a396c7b7ba";
+const read = (p: string) =>
+  execSync(`git show ${BASELINE_SHA}:${p}`, { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 const fail: string[] = [];
 
 function check(label: string, actual: unknown, expected: unknown) {
@@ -19,7 +26,7 @@ function check(label: string, actual: unknown, expected: unknown) {
   if (a !== e) fail.push(`${label}: source=${a} contract=${e}`);
 }
 
-const contract = JSON.parse(read("verify/contract/contract.json"));
+const contract = JSON.parse(readFileSync(`${repoRoot}verify/contract/contract.json`, "utf8"));
 const h = read("RGBDelay.h");
 const cpp = read("RGBDelay.cpp");
 const r = read("RGBDelayPiPL.r");

@@ -234,11 +234,12 @@ pub fn compose(
 
 /// Sampling window of one source within the output area: output pixels
 /// (x, y) with x0 <= x < x1 and y0 <= y < y1 sample this source; every other
-/// pixel reads the zero pixel. Mathematically equivalent to the legacy
-/// `get_channel_ptr` bounds check (for every offset the legacy 32-bit signed
-/// arithmetic resolved without overflow - the legacy C++ had undefined
-/// behavior there, this form is exact via i64); computed once per plane
-/// instead of per pixel so the inner loops run without bounds branches.
+/// pixel reads the zero pixel. Equivalent to the legacy `get_channel_ptr`
+/// bounds check: the legacy code guarded its offset arithmetic explicitly
+/// (`safe_sub` for the origin differences, `LONG_MAX / y` for the row
+/// multiply), and this i64 window form yields the identical in-bounds set
+/// without needing per-operation guards; computed once per plane instead of
+/// per pixel so the inner loops run without bounds branches.
 struct Window {
     x0: i64,
     x1: i64,

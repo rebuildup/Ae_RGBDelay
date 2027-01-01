@@ -39,6 +39,14 @@ function p95Ms(dir: string): number | null {
   return perIter[Math.min(n - 1, Math.round(0.95 * (n - 1)))] / 1e6;
 }
 
+function peakRssKb(): number | null {
+  const i = process.argv.indexOf("--peak-rss-file");
+  if (i < 0) return null;
+  const log = readFileSync(process.argv[i + 1], "utf8");
+  const m = log.match(/Maximum resident set size \(kbytes\): (\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
 function main() {
   const outIdx = process.argv.indexOf("--out");
   const out = outIdx >= 0 ? process.argv[outIdx + 1] : null;
@@ -72,6 +80,7 @@ function main() {
     issue: 4,
     generated_by: "bun verify/bench/aggregate.ts (criterion estimates + samples)",
     environment: execSync("uname -a", { encoding: "utf8" }).trim(),
+    peak_rss_kb: peakRssKb(),
     results,
     improvements,
     note: "Improvement claims on the primary heavy loads require quiet-environment (CI bench job) re-measurement (ADR-0005 final condition).",

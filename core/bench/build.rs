@@ -15,6 +15,12 @@ fn main() {
     }
     cc::Build::new()
         .opt_level(2)
+        // Pin FP contraction off, matching ref/Makefile: the reference
+        // contract is non-contracted arithmetic (GCC defaults differ per
+        // platform). RGBDelay's kernel is integer-only, so this changes
+        // nothing here; it keeps the bench reference identical to the golden
+        // harness build (verify.yml wording relies on this).
+        .flag("-ffp-contract=off")
         .flag("-std=c++17")
         .cpp(true)
         .include(repo_root.join("ref/ae_stub"))

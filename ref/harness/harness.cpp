@@ -470,6 +470,7 @@ static int generate_golden(const char* out_root) {
             m << "    \"expected\": \"" << sha_out << "\"\n";
             m << "  },\n";
             m << "  \"max_abs_err\": 0, \"diff_pixels\": 0, \"nonfinite\": 0,\n";
+            m << "  \"comparison_provenance\": \"values are the reference self-comparison at generation; the committed fixtures are asserted equal to 0 by the Rust core golden test (core/render-core/tests/golden.rs computes max_abs_err/diff bytes and requires byte-exact equality; nonfinite is 0 by construction - integer depths only)\",\n";
             m << "  \"padding_byte\": " << static_cast<int>(kPaddingByte) << ",\n";
             m << "  \"generated_by\": \"ref/harness (g++ -O2, make -C ref golden)\",\n";
             m << "  \"baseline_sha\": \"" << baseline << "\",\n";
