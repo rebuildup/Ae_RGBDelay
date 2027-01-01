@@ -411,3 +411,8 @@ Desktop.ini
 /.claude/skills/system-quality
 /.claude/skills/writing-discipline
 # skills:end
+
+# XcodeGen project and host-specific local paths (from PR #3, SDK 25.6 aligned)
+/RGBDelay.xcodeproj/
+/build/
+/.env.local
