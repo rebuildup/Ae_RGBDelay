@@ -1,6 +1,6 @@
 # ADR-0005: 最適化目標と実測（kernel bench）
 
-- Status: Accepted
+- Status: Accepted — 主要負荷で改善証明（CI静穏実測）。**最適化完了**（監督裁定 2027-01-01 最終指示）
 - Date: 2027-01-01（Issue #4 受入3）
 - Related: Issue #4, ADR-0004, `verify/bench/results-2027-01-01.json`（実測データ）
 
@@ -80,7 +80,8 @@ GitHub ホステッド runner = シングルテナント・`/usr/bin/time -v` �
    一貫した小幅悪化（-9〜16%）が残る。
 2. 4k_light_d16: 開発機では一貫した小幅悪化（-9〜16%）に見えたが、
    **静穏環境（CI）では +0.0% と劣化なし**。マルチテナント競合ノイズと
-   確定した。取扱いの最終判断は監督（裁定1: 判断待ちのまま結果を提示）。
+   確定した。**監督最終裁定: 観察終了・案件クローズ**（実測劣化なしのため
+   是正不要）。
 3. 全構成で計測前に Rust core と参照harness の**バイト等価検査**を実施
    （両run 16/16 green）。性能値は「正しく描画した上で」の測定である。
 4. 環境が落ち着いた後（token更新後のCI・専有機）に `mise run bench:core` で
@@ -96,3 +97,11 @@ gh api -X POST repos/rebuildup/Ae_RGBDelay/actions/workflows/core.yml/dispatches
 # criterion 0.5 / warmup 1s / sample_size 20 (flat) / rust opt-level 2 vs ref -O2 (cc)
 # 結果集計: target/criterion/**/new/estimates.json + sample.json (median, p95)
 ```
+
+## 運用メモ（横断適用）
+
+`bench` job を `verify.yml` から `core.yml`（workflow_dispatch gate付き）へ
+移動した対応は **GitHub の「workflow_dispatch は既定ブランチに存在する
+workflow のみ dispatch 可能」制約への回避策**として他製品にも横断適用する
+（監督裁定）。merge 後は verify.yml 側へ戻すことも可能だが、dispatch 可能性を
+保つ限り core.yml 配置を維持する方が単純。
