@@ -1,0 +1,32 @@
+{
+  "case": "offsets_out_of_bounds",
+  "condition": "reference layers with shifted origins and smaller extents: partial coverage, out-of-bounds zero pixels",
+  "depth": 16,
+  "same_source": false,
+  "width": 24, "height": 16,
+  "in_stride": [136, 172, 208],
+  "out_stride": 200,
+  "origin": {
+    "r": [-4, -2],
+    "g": [0, 0],
+    "b": [5, 3],
+    "out": [0, 0]
+  },
+  "size": {
+    "r": [16, 10],
+    "g": [20, 14],
+    "b": [24, 16]
+  },
+  "sha256": {
+    "input_r": "3d6b3d127776f082e7b6aae614362a621aa0ff6b8e1ae8b6cd5c4ff157192c8d",
+    "input_g": "3231589d848b419669f9dcffb6e11a74e806e477c669959fd81b690b00a24f0a",
+    "input_b": "fb3ad8be223c790794ce0be8e8a761031b2b2562556a4b0af3fd31ce1bd9526e",
+    "expected": "6fdeb5bb9e8d29a0942420c2e59393bad91ea30ac7368efb28cf973f7cfebc80"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "comparison_provenance": "values are the reference self-comparison at generation; the committed fixtures are asserted equal to 0 by the Rust core golden test (core/render-core/tests/golden.rs computes max_abs_err/diff bytes and requires byte-exact equality; nonfinite is 0 by construction - integer depths only)",
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/kernel/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}

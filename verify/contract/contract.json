@@ -1,0 +1,168 @@
+{
+  "contract_version": 1,
+  "extracted_from": {
+    "master_sha_at_issue": "3a60e51fc77f7b862315e5bcd6fec71dbbd64816",
+    "baseline_branch_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+    "baseline_note": "branch `1` head (base of branch `4`) at extraction time",
+    "sources": [
+      "RGBDelay.h",
+      "RGBDelay.cpp",
+      "RGBDelayPiPL.r",
+      "RGBDelay_Strings.h",
+      "RGBDelay_Strings.cpp",
+      "Win/RGBDelayPiPL.rc",
+      "Win/RGBDelay.vcxproj",
+      "project.yml"
+    ]
+  },
+  "identity": {
+    "name": "RGBDelay",
+    "match_name_code": "361do_RGBDelay",
+    "category_code": "361do_plugins",
+    "support_url_code": "https://github.com/rebuildup/Ae_RGBDelay",
+    "entry_point": "EffectMain",
+    "pipl_resource_id": 16000,
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "bug": 0,
+      "stage": "PF_Stage_DEVELOP",
+      "build": 1,
+      "pipl_effect_version": 524289
+    },
+    "about_text": "RGBDelay v1.0.0\nCopyright (C) 2024 Tsuyoshi Okumura/Hotkey ltd.\nAll Rights Reserved.\n\nThis software is provided \"as is\" without warranty of any kind.\nUse at your own risk.\n"
+  },
+  "pipl": {
+    "mac": {
+      "source": "RGBDelayPiPL.r",
+      "name": "RGBDelay",
+      "category": "361do",
+      "match_name": "361do_RGBDelay",
+      "entry_point": "EffectMain",
+      "code_segments": ["CodeMacIntel64", "CodeMacARM64"],
+      "effect_version": 524289,
+      "info_flags": 0,
+      "out_flags": "0x02000402",
+      "out_flags2": "0x08000000",
+      "reserved_info": 0,
+      "support_url": "https://github.com/rebuildup/Ae_RGBDelay"
+    },
+    "win": {
+      "source": "Win/RGBDelayPiPL.rc",
+      "name": "RGBDelay",
+      "category": "Hotkey lab.",
+      "match_name": "ADBE RGBDelay",
+      "entry_point": "EffectMain",
+      "code_segments": ["CodeWin64X86"],
+      "effect_version": 524289,
+      "info_flags": 0,
+      "out_flags": "0x02000400",
+      "out_flags2": "0x08000000",
+      "reserved_info": 0,
+      "support_url": "https://www.adobe.com",
+      "known_discrepancies_vs_code": [
+        "category 'Hotkey lab.' differs from RGBDELAY_CATEGORY '361do_plugins' and from Mac PiPL '361do'",
+        "match name 'ADBE RGBDelay' differs from RGBDELAY_MATCH_NAME '361do_RGBDelay' and from Mac PiPL '361do_RGBDelay'",
+        "out_flags 0x02000400 lacks PF_OutFlag_PIX_INDEPENDENT (0x00000002) that GlobalSetup sets (0x02000402)",
+        "support URL 'https://www.adobe.com' differs from RGBDELAY_SUPPORT_URL"
+      ]
+    }
+  },
+  "global_setup": {
+    "out_flags": "0x02000402",
+    "out_flags_list": [
+      "PF_OutFlag_DEEP_COLOR_AWARE",
+      "PF_OutFlag_PIX_INDEPENDENT",
+      "PF_OutFlag_WIDE_TIME_INPUT"
+    ],
+    "out_flags2": "0x08000000",
+    "out_flags2_list": ["PF_OutFlag2_SUPPORTS_THREADED_RENDERING"]
+  },
+  "depths_bpc": [8, 16],
+  "depth_note": "The effect declares PF_OutFlag_DEEP_COLOR_AWARE and dispatches 16bpc via PF_WORLD_IS_DEEP, but declares no 32bpc float awareness (PF_OutFlag2_FLOAT_COLOR_AWARE is absent). 32bpc is therefore outside the old render contract; the Rust core keeps rejecting it (AcStatus::UnsupportedDepth) so host behavior is unchanged.",
+  "params": [
+    {
+      "index": 0,
+      "enum_key": "RGBDELAY_INPUT",
+      "type": "layer",
+      "name": "Input",
+      "disk_id": null,
+      "note": "implicit input layer parameter"
+    },
+    {
+      "index": 1,
+      "enum_key": "RGBDELAY_RED_DELAY",
+      "type": "slider",
+      "name": "Red Delay (frames)",
+      "min": -100,
+      "max": 100,
+      "valid_min": -100,
+      "valid_max": 100,
+      "default": -1,
+      "disk_id": 1
+    },
+    {
+      "index": 2,
+      "enum_key": "RGBDELAY_GREEN_DELAY",
+      "type": "slider",
+      "name": "Green Delay (frames)",
+      "min": -100,
+      "max": 100,
+      "valid_min": -100,
+      "valid_max": 100,
+      "default": -2,
+      "disk_id": 2
+    },
+    {
+      "index": 3,
+      "enum_key": "RGBDELAY_BLUE_DELAY",
+      "type": "slider",
+      "name": "Blue Delay (frames)",
+      "min": -100,
+      "max": 100,
+      "valid_min": -100,
+      "valid_max": 100,
+      "default": -3,
+      "disk_id": 3
+    }
+  ],
+  "num_params": 4,
+  "amount_macros": {
+    "RGBDELAY_AMOUNT_MIN": -100,
+    "RGBDELAY_AMOUNT_MAX": 100,
+    "RGBDELAY_AMOUNT_DFLT": 0,
+    "note": "RGBDELAY_AMOUNT_DFLT is defined but unused; ParamsSetup passes explicit defaults -1/-2/-3. Preserved as-is."
+  },
+  "render_path": [
+    "PF_Cmd_RENDER reads u.sd.value of the three delay sliders (A_long)",
+    "time_step <= 0 returns in_data->current_time as the PF_Err value (existing quirk, preserved)",
+    "safe_time_calc per channel: delay==0 -> current_time; positive delay -> current_time - delay*time_step clamped at 0; negative delay -> current_time + |delay|*time_step clamped at total_time - time_step; multiplication clamped against A_long overflow",
+    "resolve per channel by time: t == current_time reuses the input layer (no checkout); identical times share one PF_CHECKOUT_PARAM entry (same-time reference sharing, at most 3 checkouts); first failure aborts before rendering",
+    "per-channel offsets off_x = output.origin_x - src.origin_x, off_y likewise, via safe_sub; on overflow the old code falls back to PF_COPY of the red source (existing quirk, preserved)",
+    "per-channel fast flag via compute_fast_flag (bounds-check elision when the source covers the output)",
+    "fast path: identical PF_LayerDef pointer for R/G/B, zero offsets and matching size -> PF_COPY of the red source",
+    "otherwise PF_iterate8Suite1/PF_iterate16Suite1 per-pixel composition (RGBDelayIterateT): per-channel bounds-checked source pointer (out of bounds -> zero pixel), out.red = r.red, out.green = g.green, out.blue = b.blue, out.alpha = max(r.alpha, g.alpha, b.alpha)",
+    "cleanup: PF_CHECKIN_PARAM for each successfully checked-out source, reverse order, exactly once"
+  ],
+  "host_core_split": {
+    "host_keeps": [
+      "PF_Cmd dispatch, GlobalSetup/ParamsSetup (parameter registration order, names, disk IDs, defaults, ranges unchanged)",
+      "delay value readout and safe_time_calc time resolution",
+      "PF_CHECKOUT_PARAM / PF_CHECKIN_PARAM and layer lifetime",
+      "same-time reference sharing and first-failure abort",
+      "LayerDef pointer identity detection (same_source flag)",
+      "depth detection (PF_WORLD_IS_DEEP) and world->AcBuffer conversion"
+    ],
+    "rust_core_owns": [
+      "per-channel offset computation (safe_sub semantics incl. overflow fallback behavior)",
+      "fast-path decision and row copy",
+      "per-pixel channel composition (RGBDelayIterateT semantics: zero pixel out of bounds, per-channel RGB, max alpha)",
+      "buffer metadata validation (length, stride, alignment, aliasing, overflow)"
+    ]
+  },
+  "c_abi": {
+    "symbol": "rgbdelay_render_frame",
+    "crate": "render-ffi",
+    "status_codes": ["Ok", "NullArgument", "InvalidGeometry", "BufferTooSmall", "UnsupportedDepth", "Misaligned", "Aliased", "Overflow", "Panic", "Internal"]
+  }
+}

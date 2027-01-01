@@ -82,3 +82,15 @@ cargo clippy --workspace -- -D warnings
 cargo test --workspace
 cargo test --workspace --release
 """
+
+[tasks."verify:contract"]
+description = "Re-extract the legacy render-core contract and compare with verify/contract/contract.json"
+run = "bun verify/contract/extract.ts"
+
+[tasks."verify:golden"]
+description = "Regenerate golden fixtures from the unmodified legacy kernel and require byte-identical output"
+run = ["./ref/check-extract.sh", "make -C ref golden", "git diff --exit-code -- verify/golden"]
+
+[tasks."bench:core"]
+description = "Run the criterion kernel benches (Rust core vs the reference harness)"
+run = "cargo bench --manifest-path core/Cargo.toml --bench kernel"

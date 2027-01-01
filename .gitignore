@@ -416,3 +416,12 @@ Desktop.ini
 /RGBDelay.xcodeproj/
 /build/
 /.env.local
+
+# ref harness build output
+ref/build/
+
+# Rust render-core workspace (Issue #4)
+/core/target/
+
+# aexlo comparison driver build output (verify/aexlo)
+/verify/aexlo/target/

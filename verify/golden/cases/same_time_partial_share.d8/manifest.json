@@ -1,0 +1,32 @@
+{
+  "case": "same_time_partial_share",
+  "condition": "R and G delays resolve to the same time (shared checkout), B samples a different time",
+  "depth": 8,
+  "same_source": false,
+  "width": 24, "height": 16,
+  "in_stride": [104, 104, 108],
+  "out_stride": 104,
+  "origin": {
+    "r": [0, 0],
+    "g": [0, 0],
+    "b": [0, 0],
+    "out": [0, 0]
+  },
+  "size": {
+    "r": [24, 16],
+    "g": [24, 16],
+    "b": [24, 16]
+  },
+  "sha256": {
+    "input_r": "596943b7f4241c177d40bba0d96b5bc3237d7ec8fdb0454a4c8a5678cc805046",
+    "input_g": "596943b7f4241c177d40bba0d96b5bc3237d7ec8fdb0454a4c8a5678cc805046",
+    "input_b": "ab2552710f6a80127a47749aa6920d116c01e26f7643c0c33051887f070c4fd0",
+    "expected": "ee29f406df1a737b6bd686b87016efde2295fd1045b022493871494fcf61d586"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "comparison_provenance": "values are the reference self-comparison at generation; the committed fixtures are asserted equal to 0 by the Rust core golden test (core/render-core/tests/golden.rs computes max_abs_err/diff bytes and requires byte-exact equality; nonfinite is 0 by construction - integer depths only)",
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/kernel/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}
