@@ -1,0 +1,31 @@
+{
+  "case": "stride_padding_alpha",
+  "condition": "padded strides on every buffer plus alpha lattice (0 / 255 / 32768) exercising max-alpha composition",
+  "depth": 16,
+  "same_source": false,
+  "width": 24, "height": 16,
+  "in_stride": [216, 224, 232],
+  "out_stride": 208,
+  "origin": {
+    "r": [0, 0],
+    "g": [0, 0],
+    "b": [0, 0],
+    "out": [0, 0]
+  },
+  "size": {
+    "r": [24, 16],
+    "g": [24, 16],
+    "b": [24, 16]
+  },
+  "sha256": {
+    "input_r": "c5b910ed856d21e6a97d715356e160c0409308213f5796c1c5776d278076b122",
+    "input_g": "aef055f641e04f36136fd035823352ee9812d908d06a33df76a39382510d52ba",
+    "input_b": "5e690d7d381b3460d09453283c97a26c4abcb43daf05e456a952c7e00390d42c",
+    "expected": "e35e1b30dc6941ede25af42ba5207f956307dd4f967daf14694eb74febb80bac"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/kernel/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}

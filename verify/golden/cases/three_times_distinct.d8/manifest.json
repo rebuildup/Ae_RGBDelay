@@ -1,0 +1,31 @@
+{
+  "case": "three_times_distinct",
+  "condition": "three distinct reference times: three distinct buffers, same geometry, no offsets",
+  "depth": 8,
+  "same_source": false,
+  "width": 24, "height": 16,
+  "in_stride": [104, 108, 112],
+  "out_stride": 104,
+  "origin": {
+    "r": [0, 0],
+    "g": [0, 0],
+    "b": [0, 0],
+    "out": [0, 0]
+  },
+  "size": {
+    "r": [24, 16],
+    "g": [24, 16],
+    "b": [24, 16]
+  },
+  "sha256": {
+    "input_r": "50b7215d24b790d6a74387b0dabafbc45bd81562e936bfdbf4645f743a950de4",
+    "input_g": "7d7b9359b3db9577ed39cabf33c1028290c9d6d7d9e67f8983dff432f91d373c",
+    "input_b": "a9aeeca62a6ac8a1d5babf43b296af4118e36f375e64d077b8c2d146073fb216",
+    "expected": "73a0b6e923a6ec9953bad13ef646690672a32b11406edca317719c75cbc4b762"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/kernel/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}

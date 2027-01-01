@@ -416,3 +416,6 @@ Desktop.ini
 /RGBDelay.xcodeproj/
 /build/
 /.env.local
+
+# ref harness build output
+ref/build/

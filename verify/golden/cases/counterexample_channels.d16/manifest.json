@@ -1,0 +1,31 @@
+{
+  "case": "counterexample_channels",
+  "condition": "channel-dominant patterns with distinct origins/sizes: detects channel swaps, alpha-sum errors and bounds off-by-ones",
+  "depth": 16,
+  "same_source": false,
+  "width": 32, "height": 20,
+  "in_stride": [168, 220, 272],
+  "out_stride": 264,
+  "origin": {
+    "r": [0, 0],
+    "g": [6, 4],
+    "b": [14, 11],
+    "out": [10, 7]
+  },
+  "size": {
+    "r": [20, 12],
+    "g": [26, 16],
+    "b": [32, 20]
+  },
+  "sha256": {
+    "input_r": "859d5ecfa456e1107fa8fa89d62c7dea8165f6cf298b90940e77d4170f5bbdd1",
+    "input_g": "bd4365731264351138202bef8ad02767d3bf82377648de89d2d11cf3c3c76ff3",
+    "input_b": "c3d22287f931e21fcbec7a5917ef864eecec8d6bdf6b515470cadec1e69f7e5a",
+    "expected": "4ed8079f47f360b6ff8877326fbee2c338d5c00f9b548f2127ce3894f9011512"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/kernel/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}
