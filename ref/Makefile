@@ -5,7 +5,13 @@
 #   make -C ref check       golden regeneration is byte-identical to the committed files
 
 CXX ?= g++
-CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra -Iae_stub
+# -ffp-contract=off is PINNED: the reference contract is non-contracted FP
+# arithmetic (GCC's default differs per platform; cross-platform bit-identity
+# of float paths is NOT guaranteed as a property of the legacy implementation
+# - see docs/spec/render-core-contract.md 7). RGBDelay's kernel is integer
+# only (8/16bpc), so this flag does not change its golden values; it is fixed
+# anyway so the harness stays comparable across products and platforms.
+CXXFLAGS ?= -O2 -ffp-contract=off -std=c++17 -Wall -Wextra -Iae_stub
 HARNESS := build/harness
 GOLDEN_DIR := ../verify/golden/cases
 

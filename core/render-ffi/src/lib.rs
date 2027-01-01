@@ -31,7 +31,10 @@ pub struct AcGeometry {
 pub struct AcBuffer {
     pub ptr: *mut u8,
     pub geom: AcGeometry,
-    /// 8: BGRA u8x4 (premultiplied), 16: BGRA u16x4 (AE 0..32768 scale).
+    /// Logical 4-channel premultiplied (A, R, G, B components). Physical
+    /// memory order is AE-native PF_Pixel {alpha, red, green, blue} (ARGB),
+    /// passed through with NO swizzle - bit-identical to the legacy kernel
+    /// (depth 16: u16 x4 on the AE 0..32768 scale).
     pub depth: u8,
 }
 

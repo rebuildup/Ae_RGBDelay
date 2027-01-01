@@ -4,8 +4,11 @@
 // (ref/kernel/rgbdelay_kernel.inc) without the AE SDK. Only the types and
 // macros the kernel touches are defined here, with the same memory layout the
 // SDK guarantees:
-//   - PF_Pixel   { u8  alpha, red, green, blue }  (BGRA byte order in memory)
-//   - PF_Pixel16 { u16 alpha, red, green, blue }  (BGRA, AE 0..32768 scale)
+//   - PF_Pixel   { u8  alpha, red, green, blue }  - AE-native ARGB memory order
+//   - PF_Pixel16 { u16 alpha, red, green, blue }  - AE-native ARGB, 0..32768 scale
+// Channel specification is LOGICAL (4ch premultiplied); the physical byte order
+// is whatever the AE host lays out (PF_Pixel member order) and is passed through
+// with no swizzle - the kernel is bit-identical to the legacy implementation.
 //   - A_long     = 32-bit signed integer (SDK: int32_t)
 // Substituted surface (must stay in sync with ref/README.md):
 //   AEGP_SuiteHandler, PF_iterate8Suite1/PF_iterate16Suite1, PF_COPY,

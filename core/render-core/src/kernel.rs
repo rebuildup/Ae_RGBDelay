@@ -10,9 +10,12 @@ use crate::params;
 /// (params::DEPTHS_BPC) and is rejected at the FFI boundary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Depth {
-    /// 8bpc BGRA, u8 x4, premultiplied.
+    /// 8bpc, logical 4-channel premultiplied. Physical memory order is
+    /// AE-native PF_Pixel {alpha, red, green, blue} (u8 x4, NO swizzle).
     Bpp8,
-    /// 16bpc BGRA, u16 x4 on the AE 0..32768 scale, premultiplied.
+    /// 16bpc, logical 4-channel premultiplied. Physical memory order is
+    /// AE-native PF_Pixel16 {alpha, red, green, blue} (u16 x4, AE 0..32768
+    /// scale, NO swizzle).
     Bpp16,
 }
 

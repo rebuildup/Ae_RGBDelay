@@ -121,7 +121,10 @@ typedef struct AcParams {
 AcStatus rgbdelay_render_frame(const AcParams* params, AcBuffer* output, AcStatus* err);
 ```
 
-- depth 8: BGRA u8×4（premultiplied）、depth 16: BGRA u16×4（AE 0..32768 スケール）。
+- 深度のチャネル指定は**論理4ch premultiplied**（A/R/G/B 成分）であり、
+  物理メモリ順は AE ネイティブの `PF_Pixel {alpha, red, green, blue}`（ARGB順）
+  をそのまま渡す。**swizzle禁止・bit互換**（スケルトン旧記述「BGRA」は廃止）。
+  depth 8 = u8×4、depth 16 = u16×4（AE 0..32768 スケール）。
   depth 32 は `UnsupportedDepth`（§3 の通り旧契約外）。
 - 検査: null / 幅高さ0 / `row_bytes < width*px` / 深度不一致 / 整列（16bpp: 2byte,
   32bpp基準の慣行に従い FFI は depth8:1, 16:2） / 出力と各ソースの別名検出 /
@@ -137,6 +140,10 @@ AcStatus rgbdelay_render_frame(const AcParams* params, AcBuffer* output, AcStatu
   `verify/golden/cases/*`（8/16bpp、余白stride・異原点・透過・反例込み）に
   対し、Rust core は**完全バイト一致**（整数経路）。
 - 期待値の再生成: `make -C ref golden`（決定論的・CIで再現確認）。
+  参照harnessは `-ffp-contract=off` 固定（GCC既定の縮約がプラットフォームで
+  異なるため）。**浮動小数経路のプラットフォーム横断bit一致は旧実装の性質と
+  して保証外**（FMA縮合で出力が変わり得る）。RGBDelayは整数経路（8/16bpc）
+  のみで、本項は他製品との横断取り決めとして適用する。
 - 32bpc は契約外のため golden 対象外（§3）。
 
 ## 8. 旧AEP互換の維持事項

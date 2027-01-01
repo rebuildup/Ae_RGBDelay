@@ -21,6 +21,38 @@ on:
         required: true
 
 jobs:
+  # Quiet-environment kernel bench (supervision ruling: improvement proof on the
+  # primary heavy loads is FINAL only when re-measured here - ADR-0005).
+  # GitHub-hosted runners are single-tenant, unlike the shared dev box.
+  bench:
+    name: Kernel bench (quiet environment)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Run criterion benches (rust core vs legacy reference, cc -O2, -ffp-contract=off)
+        run: cargo bench --manifest-path core/Cargo.toml --bench kernel
+
+      - name: Aggregate results
+        run: |
+          bun verify/bench/aggregate.ts --out verify/bench/results-ci.json
+          cat verify/bench/results-ci.json
+
+      - name: Upload bench results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: |
+            verify/bench/results-ci.json
+            core/target/criterion
+
   aexlo-compare:
     name: aexlo old-vs-new (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
