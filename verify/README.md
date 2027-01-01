@@ -1,18 +1,20 @@
-# verify/ — 検証入口（雛形）
+# verify/ — 検証入口
 
-この階層は Issue #1（基盤整備）で作成した**入口雛形**であり、中身の実装は
-後続 Issue で行う（ADR-0003 参照）。NOT_RUN の項目は成功扱いしない。
+Issue #1（基盤整備）の雛形に、Issue #4（描画コア刷新）が中身を実装した。
+ADR-0003 参照。NOT_RUN の項目は成功扱いしない。
 
-| 階層 | 役割 | 実装 Issue | 主な実行環境 |
+| 階層 | 役割 | 状況 | 主な実行環境 |
 |---|---|---|---|
-| `golden/` | 固定入力と期待値（raw dump + manifest.json）。ref harness（旧 C++ 実装）生成 | #4 | ubuntu（局所） |
-| `aexlo/` | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較。失敗分類: 未実装 suite / stub / timeout / 描画差分超過 | #4 | CI win x64 + mac arm64（workflow_dispatch。SDK token 更新まで NOT_RUN） |
-| `ae-a8n/` | 実 AE 手順（旧版プロジェクトを開き値読戻し・変更・描画・固有条件確認） | #4 | AE が入った macOS/Windows ホスト（本環境に無く NOT_RUN） |
-| `bench/` | criterion による kernel 性能測定と結果保存（results-<date>.json） | #4 | ubuntu（局所） |
+| `contract/` | 旧実装から再抽出した契約（contract.json）と一致検査（`bun verify/contract/extract.ts`） | **実装済・green** | ubuntu（局所/CI） |
+| `golden/` | 固定入力と期待値（raw dump + manifest.json）。ref harness（旧 C++ カーネルを改変なく compile）が生成 | **実装済**（12ケース = 6条件×深度8/16。再現: `mise run verify:golden`） | ubuntu（局所/CI） |
+| `aexlo/` | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較（`compare.ts`）。失敗分類: LOAD_ERROR / SUITE_MISSING / STUBBED / TIMEOUT / RENDER_DIFF / CRASH | **入口実装済・NOT_RUN**（SDK token 失効。`.github/workflows/verify.yml` workflow_dispatch） | CI win x64 + mac arm64 |
+| `ae-a8n/` | 実 AE 手順（旧版プロジェクトのコピーを開き値読戻し・変更・描画・固有条件確認）。手順12段と期待結果は `ae-a8n/README.md` | **入口実装済・NOT_RUN**（AEホスト不在） | AE が入った macOS/Windows ホスト |
+| `bench/` | criterion による kernel 性能測定と結果保存（results-<date>.json + 環境・コマンド・判定） | **実装済**（2027-01-01 分あり。ADR-0005） | ubuntu（局所） |
 
 ## 実行の前提
 
-- 局所試験（golden/bench）は SDK 不要: `cargo test` / criterion で実行（core/ 追加後）。
+- 局所試験（contract/golden/bench）は SDK 不要: `mise run test:core` /
+  `mise run verify:golden` / `mise run bench:core`。
 - aexlo / 実バイナリ build は CI 上の SDK 取得に依存するため、secret
   `AE_SDK_DOWNLOAD_TOKEN` が更新されるまで NOT_RUN。
 - 実 AE 検証は ae-a8n 経由のみを認定する。未認定経路・fallback 禁止。
