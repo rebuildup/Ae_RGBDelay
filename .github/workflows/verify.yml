@@ -22,28 +22,6 @@ on:
 
 jobs:
   # NOTE: the quiet-environment kernel bench job lives in .github/workflows/
-  # core.yml (dispatch-gated) because GitHub can only dispatch workflows that
-  # exist on the default branch; core.yml is registered there. See ADR-0005.
-
-  aexlo-compare: loads the OLD-sha binary and the CANDIDATE binary in
-#   separate processes (aexlo) on win x64 / mac arm64, renders identical
-#   inputs, compares raw dumps, and classifies failures.
-#
-# STATUS: NOT_RUN until the AE_SDK_DOWNLOAD_TOKEN secret is restored - the
-# comparison binaries require a real SDK build. When the token is absent the
-# job records an explicit NOT_RUN notice and exits successfully WITHOUT
-# claiming verification (ADR-0003 NOT_RUN 1/2).
-name: Verify (aexlo)
-
-on:
-  workflow_dispatch:
-    inputs:
-      old_sha:
-        description: "Legacy baseline SHA to build and compare"
-        required: true
-      new_sha:
-        description: "Candidate SHA to build and compare"
-        required: true
 
 jobs:
   # Quiet-environment kernel bench (supervision ruling: improvement proof on the
