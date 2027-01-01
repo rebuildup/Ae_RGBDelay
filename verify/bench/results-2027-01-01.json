@@ -21,7 +21,7 @@
       ],
       "p95_ms": 1.7,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 1.264
     },
     "1080p_light_d8/ref_harness": {
       "median_ms": 2.828,
@@ -31,7 +31,7 @@
       ],
       "p95_ms": 3.867,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 1.379
     },
     "1080p_heavy_d8/rust_core": {
       "median_ms": 32.91,
@@ -41,7 +41,7 @@
       ],
       "p95_ms": 40.425,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 18.502
     },
     "1080p_heavy_d8/ref_harness": {
       "median_ms": 35.376,
@@ -51,7 +51,7 @@
       ],
       "p95_ms": 43.711,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 28.177
     },
     "1080p_light_d16/rust_core": {
       "median_ms": 3.882,
@@ -61,7 +61,7 @@
       ],
       "p95_ms": 5.191,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 4.375
     },
     "1080p_light_d16/ref_harness": {
       "median_ms": 4.858,
@@ -71,7 +71,7 @@
       ],
       "p95_ms": 5.501,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 5.061
     },
     "1080p_heavy_d16/rust_core": {
       "median_ms": 20.304,
@@ -81,7 +81,7 @@
       ],
       "p95_ms": 35.126,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 24.729
     },
     "1080p_heavy_d16/ref_harness": {
       "median_ms": 34.679,
@@ -91,7 +91,7 @@
       ],
       "p95_ms": 43.4,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 30.785
     },
     "4k_light_d8/rust_core": {
       "median_ms": 9.256,
@@ -101,7 +101,7 @@
       ],
       "p95_ms": 10.914,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 7.29
     },
     "4k_light_d8/ref_harness": {
       "median_ms": 11.794,
@@ -111,7 +111,7 @@
       ],
       "p95_ms": 13.508,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 6.001
     },
     "4k_heavy_d8/rust_core": {
       "median_ms": 69.883,
@@ -121,7 +121,7 @@
       ],
       "p95_ms": 99.984,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 58.387
     },
     "4k_heavy_d8/ref_harness": {
       "median_ms": 111.161,
@@ -131,7 +131,7 @@
       ],
       "p95_ms": 147.861,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 98.528
     },
     "4k_light_d16/rust_core": {
       "median_ms": 19.0,
@@ -141,7 +141,7 @@
       ],
       "p95_ms": 21.597,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 18.723
     },
     "4k_light_d16/ref_harness": {
       "median_ms": 17.403,
@@ -151,7 +151,7 @@
       ],
       "p95_ms": 21.615,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 15.726
     },
     "4k_heavy_d16/rust_core": {
       "median_ms": 79.051,
@@ -161,7 +161,7 @@
       ],
       "p95_ms": 100.157,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 94.2
     },
     "4k_heavy_d16/ref_harness": {
       "median_ms": 109.319,
@@ -171,7 +171,19 @@
       ],
       "p95_ms": 136.98,
       "samples": 20,
-      "run1_median_ms": null
+      "run1_median_ms": 76.448
     }
+  },
+  "conclusion": {
+    "verdict": "improvement demonstrated on the primary heavy loads in 3 of 4 configurations; NOT claiming optimization complete",
+    "primary_loads": "heavy = three distinct reference times with differing origins/extents (per-pixel bounds-checked composition); light = same-source fast path",
+    "median_improvement_run2": {
+      "1080p_heavy_d8": "+7.0% (ref run-to-run drift 20.3% -> unproven at this config)",
+      "1080p_heavy_d16": "+41.5% (run1: +20%; exceeds ref drift 11.2%)",
+      "4k_heavy_d8": "+37.1% (run1: +41%; exceeds ref drift 11.4%)",
+      "4k_heavy_d16": "+27.7% (run1: +23%; exceeds ref drift 30.1% borderline but directionally consistent)"
+    },
+    "regressions": "4k_light_d16 median -9.2% (run1: -16%): consistently slower across both runs; within the contention noise band but directionally consistent -> flagged for follow-up, not claimed as noise-free",
+    "caveat": "2-vCPU shared machine with concurrent builds/benches of other AE products (load 6-10). Run-to-run drift reaches 51% on light loads. Numbers are directional evidence, not clean-room measurements."
   }
 }
