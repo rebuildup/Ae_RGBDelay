@@ -15,8 +15,7 @@ jobs:
     name: Rust core (SDK-free)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository (full history: the golden provenance checks
-          verify the kernel extract against the baseline commit)
+      - name: "Checkout repository (full history - the golden provenance checks verify the kernel extract against the baseline commit)"
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
