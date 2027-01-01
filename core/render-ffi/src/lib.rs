@@ -173,32 +173,6 @@ pub(crate) fn contained(f: impl FnOnce() -> Result<(), AcStatus>) -> AcStatus {
     }
 }
 
-#[cfg(test)]
-mod containment_tests {
-    use super::*;
-
-    #[test]
-    fn injected_panic_is_contained_as_status_panic() {
-        // Failure injection for the panic-containment idiom itself: a panic
-        // inside the dispatch closure must surface as AcStatus::Panic and
-        // must never unwind out of `contained` (SUPERVISION.md 5.2).
-        let prev = std::panic::take_hook();
-        std::panic::set_hook(Box::new(|_| {})); // silence the injected panic
-        let status = contained(|| panic!("injected panic for the FFI boundary test"));
-        std::panic::set_hook(prev);
-        assert_eq!(status, AcStatus::Panic);
-    }
-
-    #[test]
-    fn contained_ok_and_error_paths() {
-        assert_eq!(contained(|| Ok(())), AcStatus::Ok);
-        assert_eq!(
-            contained(|| Err(AcStatus::BufferTooSmall)),
-            AcStatus::BufferTooSmall
-        );
-    }
-}
-
 fn core_status(e: render_core::CoreError) -> AcStatus {
     match e {
         render_core::CoreError::InvalidGeometry => AcStatus::InvalidGeometry,
@@ -328,4 +302,30 @@ pub unsafe extern "C" fn rgbdelay_render_frame(
         render_core::compose(depth, &core_params, r, g, b, out).map_err(core_status)
     });
     set_err(status)
+}
+
+#[cfg(test)]
+mod containment_tests {
+    use super::*;
+
+    #[test]
+    fn injected_panic_is_contained_as_status_panic() {
+        // Failure injection for the panic-containment idiom itself: a panic
+        // inside the dispatch closure must surface as AcStatus::Panic and
+        // must never unwind out of `contained` (SUPERVISION.md 5.2).
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {})); // silence the injected panic
+        let status = contained(|| panic!("injected panic for the FFI boundary test"));
+        std::panic::set_hook(prev);
+        assert_eq!(status, AcStatus::Panic);
+    }
+
+    #[test]
+    fn contained_ok_and_error_paths() {
+        assert_eq!(contained(|| Ok(())), AcStatus::Ok);
+        assert_eq!(
+            contained(|| Err(AcStatus::BufferTooSmall)),
+            AcStatus::BufferTooSmall
+        );
+    }
 }
