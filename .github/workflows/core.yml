@@ -75,6 +75,37 @@ jobs:
           make -C ref golden
           git diff --exit-code -- verify/golden
 
+  # aexlo comparison driver compile check (Issue #4 acceptance 2).
+  # The driver is pinned to aexlo =0.4.0 (cross-product supervisor ruling);
+  # Cargo.lock is committed and CI runs cargo check --locked. Execution is
+  # win x64 / mac arm64 only (verify.yml) and stays NOT_RUN until the SDK
+  # token is restored; this job keeps the driver compile-verified from now on.
+  aexlo-driver:
+    name: aexlo driver compiles (=0.4.0, --locked)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for the driver
+        id: detect
+        run: |
+          if [ -f verify/aexlo/Cargo.toml ]; then
+            echo "have_driver=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have_driver=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::verify/aexlo/Cargo.toml not found; aexlo driver check skipped."
+          fi
+
+      - name: Install Rust (stable)
+        if: steps.detect.outputs.have_driver == 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cargo check --locked
+        if: steps.detect.outputs.have_driver == 'true'
+        working-directory: verify/aexlo
+        run: cargo check --locked
+
   # Quiet-environment kernel bench (supervision ruling: improvement proof on the
   # primary heavy loads is FINAL only when re-measured here - ADR-0005).
   # GitHub-hosted runners are single-tenant, unlike the shared dev box.

@@ -128,10 +128,11 @@ jobs:
           git worktree add .tmp/old ${{ inputs.old_sha }}
           echo "same SDK build steps as the candidate"
 
-      - name: Run aexlo comparison
+      - name: Build and run the aexlo comparison driver (pinned =0.4.0)
         if: steps.secrets.outputs.have_token == 'true'
         run: |
-          bun verify/aexlo/compare.ts \
+          cargo build --release --locked --manifest-path verify/aexlo/Cargo.toml
+          verify/aexlo/target/release/rgbdelay-aexlo-driver compare \
             --old .tmp/old/RGBDelay.aex \
             --new ./RGBDelay.aex \
             --sha-old "${{ inputs.old_sha }}" \
