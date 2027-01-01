@@ -18,6 +18,7 @@ fn main() {
         .flag("-std=c++17")
         .cpp(true)
         .include(repo_root.join("ref/ae_stub"))
+        .define("RGBDELAY_REF_LIB_ONLY", None)
         .file(&harness)
         .compile("rgbdelay_ref");
     println!("cargo:rerun-if-changed={}", harness.display());

@@ -137,35 +137,6 @@ fn compute_fast_flag(
     src_w >= required_width && src_h >= required_height
 }
 
-/// Port of the legacy `get_channel_ptr`: byte offset of the source pixel for
-/// output-local (x, y), or None when the sample is out of bounds (the legacy
-/// kernel then uses the zero pixel).
-///
-/// Note: the legacy `x + off_x` is signed 32-bit arithmetic (UB on overflow in
-/// C++, deterministic wrapping here); wrapping_add keeps the in-range results
-/// bit-identical and makes the out-of-range case well-defined.
-#[inline]
-fn channel_offset(v: &PlaneView, x: i32, y: i32, px: usize) -> Option<usize> {
-    if v.fast {
-        if y < v.height && x < v.width {
-            if y > 0 && v.row_bytes > i32::MAX / y {
-                return None; // legacy overflow guard
-            }
-            return Some(y as usize * v.row_bytes as usize + x as usize * px);
-        }
-        return None;
-    }
-    let src_x = x.wrapping_add(v.off_x);
-    let src_y = y.wrapping_add(v.off_y);
-    if src_x >= 0 && src_x < v.width && src_y >= 0 && src_y < v.height {
-        if src_y > 0 && v.row_bytes > i32::MAX / src_y {
-            return None; // legacy overflow guard
-        }
-        return Some(src_y as usize * v.row_bytes as usize + src_x as usize * px);
-    }
-    None
-}
-
 /// Row-wise copy substitution for the legacy `PF_COPY(src, dst, nullptr,
 /// nullptr)` (see ref/README.md): copies min(src, dst) pixel extents per row,
 /// leaving stride padding untouched.
@@ -252,18 +223,110 @@ pub fn compose(
     }
 
     match depth {
-        Depth::Bpp8 => compose8(&r, &g, &b, &o, red, green, blue, out),
-        Depth::Bpp16 => compose16(&r, &g, &b, &o, red, green, blue, out),
+        Depth::Bpp8 => compose_px::<Px8>(&r, &g, &b, &o, red, green, blue, out),
+        Depth::Bpp16 => compose_px::<Px16>(&r, &g, &b, &o, red, green, blue, out),
     }
     Ok(())
 }
 
-/// Per-pixel composition, 8bpc. Memory layout per pixel: [alpha, red, green,
-/// blue] (u8 x4, premultiplied). Out-of-bounds samples read as the zero pixel
-/// (0,0,0,0). Alpha is the **max** across the three channels (legacy comment
-/// preserved: max, not sum, keeps transparent areas transparent).
+/// Sampling window of one source within the output area: output pixels
+/// (x, y) with x0 <= x < x1 and y0 <= y < y1 sample this source; every other
+/// pixel reads the zero pixel. Mathematically equivalent to the legacy
+/// `get_channel_ptr` bounds check (for every offset the legacy 32-bit signed
+/// arithmetic resolved without overflow - the legacy C++ had undefined
+/// behavior there, this form is exact via i64); computed once per plane
+/// instead of per pixel so the inner loops run without bounds branches.
+struct Window {
+    x0: i64,
+    x1: i64,
+    y0: i64,
+    y1: i64,
+}
+
+fn window(v: &PlaneView, out_w: i32, out_h: i32) -> Window {
+    let off_x = v.off_x as i64;
+    let off_y = v.off_y as i64;
+    Window {
+        x0: (-off_x).max(0),
+        x1: (out_w as i64).min(v.width as i64 - off_x),
+        y0: (-off_y).max(0),
+        y1: (out_h as i64).min(v.height as i64 - off_y),
+    }
+}
+
+/// Per-pixel component access for one depth.
+trait Px {
+    const SIZE: usize;
+    /// [alpha, red, green, blue] of one pixel, zero-extended to u16.
+    fn read(p: &[u8]) -> [u16; 4];
+    /// Writes one composed pixel (max alpha, per-channel RGB).
+    fn write(out: &mut [u8], alpha: u16, r: u16, g: u16, b: u16);
+}
+
+struct Px8;
+impl Px for Px8 {
+    const SIZE: usize = 4;
+    #[inline]
+    fn read(p: &[u8]) -> [u16; 4] {
+        // Fixed-size arrays: no bounds checks in the hot loop.
+        let p: &[u8; 4] = p.try_into().unwrap();
+        [p[0] as u16, p[1] as u16, p[2] as u16, p[3] as u16]
+    }
+    #[inline]
+    fn write(out: &mut [u8], alpha: u16, r: u16, g: u16, b: u16) {
+        let o: &mut [u8; 4] = out.try_into().unwrap();
+        o[0] = alpha as u8;
+        o[1] = r as u8;
+        o[2] = g as u8;
+        o[3] = b as u8;
+    }
+}
+
+struct Px16;
+impl Px for Px16 {
+    const SIZE: usize = 8;
+    #[inline]
+    fn read(p: &[u8]) -> [u16; 4] {
+        let p: &[u8; 8] = p.try_into().unwrap();
+        [
+            u16::from_ne_bytes([p[0], p[1]]),
+            u16::from_ne_bytes([p[2], p[3]]),
+            u16::from_ne_bytes([p[4], p[5]]),
+            u16::from_ne_bytes([p[6], p[7]]),
+        ]
+    }
+    #[inline]
+    fn write(out: &mut [u8], alpha: u16, r: u16, g: u16, b: u16) {
+        // Fixed-size array + per-byte stores keep the hot loop branch-free
+        // while staying native-endian correct.
+        let o: &mut [u8; 8] = out.try_into().unwrap();
+        let ab = alpha.to_ne_bytes();
+        let rb = r.to_ne_bytes();
+        let gb = g.to_ne_bytes();
+        let bb = b.to_ne_bytes();
+        o[0] = ab[0];
+        o[1] = ab[1];
+        o[2] = rb[0];
+        o[3] = rb[1];
+        o[4] = gb[0];
+        o[5] = gb[1];
+        o[6] = bb[0];
+        o[7] = bb[1];
+    }
+}
+
+/// Per-pixel composition for one depth, row-segmented.
+///
+/// For each output row, the three sources' valid x ranges are [x0, x1)
+/// intervals; they partition the row into at most 7 segments with a constant
+/// in/out-of-bounds pattern per channel. Within a segment every channel
+/// either streams from a contiguous source slice or contributes the zero
+/// pixel, so the inner loop has no per-pixel bounds checks. Semantics are
+/// identical to the legacy kernel (zero pixel out of bounds, per-channel RGB,
+/// max alpha); tests/golden.rs pins byte-for-byte equality and
+/// tests/props.rs pins the boundary conditions.
 #[allow(clippy::too_many_arguments)] // mirrors the legacy kernel's per-channel decomposition
-fn compose8(
+fn compose_px<P: Px>(
     r: &PlaneView,
     g: &PlaneView,
     b: &PlaneView,
@@ -273,87 +336,122 @@ fn compose8(
     bs: &[u8],
     out: &mut [u8],
 ) {
-    let px = 4usize;
-    for y in 0..o.height {
-        let out_row = y as usize * o.row_bytes as usize;
-        for x in 0..o.width {
-            // [alpha, red, green, blue]; missing channel -> zero pixel
-            let rpx = channel_offset(r, x, y, px)
-                .map(|off| [rs[off], rs[off + 1], rs[off + 2], rs[off + 3]])
-                .unwrap_or([0, 0, 0, 0]);
-            let gpx = channel_offset(g, x, y, px)
-                .map(|off| [gs[off], gs[off + 1], gs[off + 2], gs[off + 3]])
-                .unwrap_or([0, 0, 0, 0]);
-            let bpx = channel_offset(b, x, y, px)
-                .map(|off| [bs[off], bs[off + 1], bs[off + 2], bs[off + 3]])
-                .unwrap_or([0, 0, 0, 0]);
-            let d = out_row + x as usize * px;
-            let alpha = rpx[0].max(gpx[0]).max(bpx[0]);
-            out[d] = alpha;
-            out[d + 1] = rpx[1]; // red from the red-time sample
-            out[d + 2] = gpx[2]; // green from the green-time sample
-            out[d + 3] = bpx[3]; // blue from the blue-time sample
+    let px = P::SIZE;
+    let out_w = o.width as i64;
+    let out_h = o.height as i64;
+
+    let rw = window(r, o.width, o.height);
+    let gw = window(g, o.width, o.height);
+    let bw = window(b, o.width, o.height);
+
+    let zero_pixel = vec![0u8; px];
+    for y in 0..out_h {
+        let row = y * o.row_bytes as i64;
+        let out_row = &mut out[row as usize..(row + out_w * px as i64) as usize];
+
+        let r_active = rw.x0 < rw.x1 && rw.y0 <= y && y < rw.y1;
+        let g_active = gw.x0 < gw.x1 && gw.y0 <= y && y < gw.y1;
+        let b_active = bw.x0 < bw.x1 && bw.y0 <= y && y < bw.y1;
+
+        // Segment boundaries: the union of the active channels' [x0, x1)
+        // edges within (0, out_w). Every segment then lies entirely inside
+        // or outside each window, so per-pixel bounds checks vanish.
+        let mut edges: Vec<i64> = vec![0, out_w];
+        for (active, w) in [(r_active, &rw), (g_active, &gw), (b_active, &bw)] {
+            if active {
+                for e in [w.x0, w.x1] {
+                    if e > 0 && e < out_w {
+                        edges.push(e);
+                    }
+                }
+            }
+        }
+        edges.sort_unstable();
+        edges.dedup();
+
+        for w in 0..edges.len().saturating_sub(1) {
+            let (s, e) = (edges[w], edges[w + 1]);
+            if s == e {
+                continue;
+            }
+            // Row-active AND x-window covers the whole segment (segments
+            // are built from the window edges, so coverage is all-or-none).
+            let rseg = if r_active && rw.x0 <= s && e <= rw.x1 {
+                Some(source_seg(rs, r, y, s, e, px as i64))
+            } else {
+                None
+            };
+            let gseg = if g_active && gw.x0 <= s && e <= gw.x1 {
+                Some(source_seg(gs, g, y, s, e, px as i64))
+            } else {
+                None
+            };
+            let bseg = if b_active && bw.x0 <= s && e <= bw.x1 {
+                Some(source_seg(bs, b, y, s, e, px as i64))
+            } else {
+                None
+            };
+
+            let out_seg = &mut out_row[(s * px as i64) as usize..(e * px as i64) as usize];
+            let rit = match rseg {
+                Some(seg) => Either::A(seg.chunks_exact(px)),
+                None => Either::B(std::iter::repeat(zero_pixel.as_slice())),
+            };
+            let git = match gseg {
+                Some(seg) => Either::A(seg.chunks_exact(px)),
+                None => Either::B(std::iter::repeat(zero_pixel.as_slice())),
+            };
+            let bit = match bseg {
+                Some(seg) => Either::A(seg.chunks_exact(px)),
+                None => Either::B(std::iter::repeat(zero_pixel.as_slice())),
+            };
+
+            for (((rv, gv), bv), ov) in rit.zip(git).zip(bit).zip(out_seg.chunks_exact_mut(px)) {
+                let rp = P::read(rv);
+                let gp = P::read(gv);
+                let bp = P::read(bv);
+                let alpha = rp[0].max(gp[0]).max(bp[0]);
+                P::write(ov, alpha, rp[1], gp[2], bp[3]);
+            }
         }
     }
 }
 
-/// Per-pixel composition, 16bpc. Per pixel: [alpha, red, green, blue] as
-/// native-endian u16 x4 on the AE 0..32768 scale (premultiplied).
-#[allow(clippy::too_many_arguments)] // mirrors the legacy kernel's per-channel decomposition
-fn compose16(
-    r: &PlaneView,
-    g: &PlaneView,
-    b: &PlaneView,
-    o: &PlaneView,
-    rs: &[u8],
-    gs: &[u8],
-    bs: &[u8],
-    out: &mut [u8],
-) {
-    let px = 8usize;
+/// Contiguous source bytes for output x in [s, e) on row y (caller guarantees
+/// the window covers the segment; SAFETY-free: bounds follow from validate +
+/// window math).
+fn source_seg<'a>(src: &'a [u8], v: &'a PlaneView, y: i64, s: i64, e: i64, px: i64) -> &'a [u8] {
+    let row_off = (y + v.off_y as i64) * v.row_bytes as i64;
+    let start = row_off + (s + v.off_x as i64) * px;
+    let end = row_off + (e + v.off_x as i64) * px;
+    &src[start as usize..end as usize]
+}
+
+/// Small either-type for segment pixel streams (active source chunks vs the
+/// infinite zero-pixel stream).
+enum Either<A, B> {
+    A(A),
+    B(B),
+}
+
+impl<A, B> Iterator for Either<A, B>
+where
+    A: Iterator,
+    B: Iterator<Item = A::Item>,
+{
+    type Item = A::Item;
     #[inline]
-    fn ch(s: &[u8], off: usize, i: usize) -> u16 {
-        u16::from_ne_bytes([s[off + i * 2], s[off + i * 2 + 1]])
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Either::A(a) => a.next(),
+            Either::B(b) => b.next(),
+        }
     }
-    for y in 0..o.height {
-        let out_row = y as usize * o.row_bytes as usize;
-        for x in 0..o.width {
-            let rpx = channel_offset(r, x, y, px)
-                .map(|off| {
-                    [
-                        ch(rs, off, 0),
-                        ch(rs, off, 1),
-                        ch(rs, off, 2),
-                        ch(rs, off, 3),
-                    ]
-                })
-                .unwrap_or([0, 0, 0, 0]);
-            let gpx = channel_offset(g, x, y, px)
-                .map(|off| {
-                    [
-                        ch(gs, off, 0),
-                        ch(gs, off, 1),
-                        ch(gs, off, 2),
-                        ch(gs, off, 3),
-                    ]
-                })
-                .unwrap_or([0, 0, 0, 0]);
-            let bpx = channel_offset(b, x, y, px)
-                .map(|off| {
-                    [
-                        ch(bs, off, 0),
-                        ch(bs, off, 1),
-                        ch(bs, off, 2),
-                        ch(bs, off, 3),
-                    ]
-                })
-                .unwrap_or([0, 0, 0, 0]);
-            let alpha = rpx[0].max(gpx[0]).max(bpx[0]);
-            let d = out_row + x as usize * px;
-            out[d..d + 2].copy_from_slice(&alpha.to_ne_bytes());
-            out[d + 2..d + 4].copy_from_slice(&rpx[1].to_ne_bytes());
-            out[d + 4..d + 6].copy_from_slice(&gpx[2].to_ne_bytes());
-            out[d + 6..d + 8].copy_from_slice(&bpx[3].to_ne_bytes());
+    #[inline]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        match self {
+            Either::A(a) => a.size_hint(),
+            Either::B(_) => (0, None),
         }
     }
 }
