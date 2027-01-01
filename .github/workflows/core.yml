@@ -1,0 +1,58 @@
+# SDK-free Rust core CI (SUPERVISION §4).
+# NOTE: The `core/` workspace (render-core / render-ffi) is introduced by
+# Issues #4/#6. Until core/Cargo.toml exists, the "core" job detects its
+# absence and exits successfully with a notice, so this workflow never
+# blocks PRs on a tree that has no Rust code yet.
+name: Core
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    name: Rust core (SDK-free)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for core workspace
+        id: detect
+        run: |
+          if [ -f core/Cargo.toml ]; then
+            echo "has_core=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_core=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::core/Cargo.toml not found; Rust core tests are skipped (added by Issues #4/#6)."
+          fi
+
+      - name: Install Rust (stable)
+        if: steps.detect.outputs.has_core == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: cargo fmt --check
+        if: steps.detect.outputs.has_core == 'true'
+        working-directory: core
+        run: cargo fmt --check
+
+      - name: cargo clippy -- -D warnings
+        if: steps.detect.outputs.has_core == 'true'
+        working-directory: core
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo test --workspace
+        if: steps.detect.outputs.has_core == 'true'
+        working-directory: core
+        run: cargo test --workspace
+
+      - name: cargo test --workspace --release
+        if: steps.detect.outputs.has_core == 'true'
+        working-directory: core
+        run: cargo test --workspace --release
+
+  # Heavy benches and aexlo comparisons are manual-only (workflow_dispatch),
+  # and require the AE SDK download token; they are added by Issues #4/#6.
