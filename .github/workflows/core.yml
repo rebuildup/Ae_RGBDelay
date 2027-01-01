@@ -75,5 +75,44 @@ jobs:
           make -C ref golden
           git diff --exit-code -- verify/golden
 
+  # Quiet-environment kernel bench (supervision ruling: improvement proof on the
+  # primary heavy loads is FINAL only when re-measured here - ADR-0005).
+  # GitHub-hosted runners are single-tenant, unlike the shared dev box.
+  # Runs ONLY on workflow_dispatch (SUPERVISION.md 4: heavy benches are
+  # manual-only), never on push/PR.
+  bench:
+    if: github.event_name == 'workflow_dispatch'
+    name: Kernel bench (quiet environment)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Run criterion benches (rust core vs legacy reference, cc -O2, -ffp-contract=off, peak RSS recorded)
+        run: |
+          /usr/bin/time -v -o bench-time.log \
+            cargo bench --manifest-path core/Cargo.toml --bench kernel
+          grep -E "Maximum resident set size|Elapsed" bench-time.log || true
+
+      - name: Aggregate results (incl. peak memory)
+        run: |
+          bun verify/bench/aggregate.ts --out verify/bench/results-ci.json --peak-rss-file bench-time.log
+          cat verify/bench/results-ci.json
+
+      - name: Upload bench results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: |
+            verify/bench/results-ci.json
+            bench-time.log
+            core/target/criterion
+
   # Heavy benches and aexlo comparisons are manual-only (workflow_dispatch),
-  # and require the AE SDK download token; they are added by Issue #4.
+  # and require the AE SDK download token (see verify.yml for aexlo).
