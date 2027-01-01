@@ -1,7 +1,7 @@
 # ADR-0001: aude-skills v0.21.0 採用（旧 project-init 0.3.0 からの移行）
 
 - Status: Accepted
-- Date: 2025-06 (Issue #1 基盤整備)
+- Date: 2027-01-01 (Issue #1 基盤整備)
 - Related: PR #2, PR #3, SUPERVISION（横断共通設計）
 
 ## Context
@@ -28,12 +28,14 @@ skills-lock.json の 5 ファイル、旧コミット `d16ab4a`〜`479f8e4`）�
 4. `constitution/CONSTITUTION.md`・`organization/profiles/release-driven-solo.md` は
    v0.21.0 の実ファイルをコピーし、冒頭に出典（tag/SHA）を明記する。このリポジトリでは編集しない。
 5. 見送り skill（旧 project-init 由来 12 件）は ADR-0002 に根拠を記録し lock から除外する。
+   （旧lockは 19 entry・ref固定なし。commit `479f8e4` 時点の `skills-lock.json` で確認。）
+6. `docs/spec/render-core-contract.md` は Issue #4（コアPR）で作成する。基盤PRでは作成しない。
 
 ## Transition dependencies（推移依存）
 
 | 旧状態 (project-init 0.3.0) | 新状態 (aude-skills v0.21.0) |
 |---|---|
-| skills-lock.json: `rebuildup/project-init` 27 skill 空 hash | `rebuildup/aude-skills` 10 skill + `rebuildup/writing-skills` 1 skill、commit pin + computedHash 付き |
+| skills-lock.json: `rebuildup/project-init` 19 entry（ref固定なし・commit pin 無し） | `rebuildup/aude-skills` 10 skill + `rebuildup/writing-skills` 1 skill、commit pin + computedHash 付き |
 | AGENTS.md: 旧 dispatcher | §3.1 雛形に基づく新 dispatcher（skill routing 表つき） |
 | mise.toml: `bunx skills add rebuildup/project-init ...` | `bunx skills install --frozen-lockfile`（復元は lock から） |
 | constitution / profile: 0.3.0 時点のコピー | v0.21.0 のコピー + 出典 header |

@@ -1,6 +1,6 @@
 # SDK-free Rust core CI (SUPERVISION §4).
 # NOTE: The `core/` workspace (render-core / render-ffi) is introduced by
-# Issues #4/#6. Until core/Cargo.toml exists, the "core" job detects its
+# Issue #4. Until core/Cargo.toml exists, the "core" job detects its
 # absence and exits successfully with a notice, so this workflow never
 # blocks PRs on a tree that has no Rust code yet.
 name: Core
@@ -25,7 +25,7 @@ jobs:
             echo "has_core=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_core=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::core/Cargo.toml not found; Rust core tests are skipped (added by Issues #4/#6)."
+            echo "::notice::core/Cargo.toml not found; Rust core tests are skipped (added by Issue #4)."
           fi
 
       - name: Install Rust (stable)
@@ -55,4 +55,4 @@ jobs:
         run: cargo test --workspace --release
 
   # Heavy benches and aexlo comparisons are manual-only (workflow_dispatch),
-  # and require the AE SDK download token; they are added by Issues #4/#6.
+  # and require the AE SDK download token; they are added by Issue #4.

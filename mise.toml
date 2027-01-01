@@ -66,8 +66,19 @@ run = "bash scripts/ae-macos.sh clean"
 description = "Build and verify locally without installing in After Effects"
 run = ["bash scripts/ae-macos.sh build Debug", "bash scripts/ae-macos.sh verify Debug"]
 
-# [tasks.test:core]
-# description = "Run the SDK-free Rust core tests (core/ workspace)"
-# run = "cargo test --workspace"
-# NOTE: core/ is introduced by Issues #4/#6 (render-core Rust workspace).
-# Keep this task commented out until core/Cargo.toml exists.
+# Rust render-core verification. The core/ workspace (render-core /
+# render-ffi) is added by the render-core PR (Issue #4); until then the
+# task skips with guidance instead of failing, mirroring core.yml.
+[tasks."test:core"]
+description = "Run SDK-free Rust core checks (fmt/clippy/test/release-test); skip until core/ lands"
+run = """
+if [ ! -f core/Cargo.toml ]; then
+  echo "core/ workspace not yet present (added by Issue #4); skipping."
+  exit 0
+fi
+cd core
+cargo fmt --check
+cargo clippy --workspace -- -D warnings
+cargo test --workspace
+cargo test --workspace --release
+"""
