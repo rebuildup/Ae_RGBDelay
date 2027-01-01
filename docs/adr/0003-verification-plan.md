@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2025-06 (Issue #1 基盤整備)
-- Related: ADR-0001, Issue #4/#6（中身の実装）, SUPERVISION §1・§4・§5
+- Related: ADR-0001, Issue #4（中身の実装）, SUPERVISION §1・§4・§5
 
 ## Context（環境上の確定事実）
 
@@ -21,15 +21,15 @@
 
 | 層 | 入口 | 対象 | 実行環境 |
 |---|---|---|---|
-| (a) 局所試験 (core) | `.github/workflows/core.yml`（SDK 不要・push/PR 常時実行） | Rust コア（`core/` workspace: fmt/clippy/test release 含む）。ただし `core/` は Issue #4/#6 で追加されるため、**無い場合は CI は skip する** | ubuntu-latest |
-| (b) ホスト外比較 (aexlo) | `verify/aexlo/`（雛形。実装は Issue #4/#6）+ workflow_dispatch (win+mac matrix) | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較 | CI (windows-latest / macos-26 arm64) |
-| (c) 実 AE 検証 (ae-a8n) | `verify/ae-a8n/`（雛形。実装は Issue #4/#6） | 実 AE で旧版プロジェクトを開き値読戻し・変更・描画・固有条件確認 | AE が入った macOS/Windows ホスト |
+| (a) 局所試験 (core) | `.github/workflows/core.yml`（SDK 不要・push/PR 常時実行） | Rust コア（`core/` workspace: fmt/clippy/test release 含む）。ただし `core/` は Issue #4 で追加されるため、**無い場合は CI は skip する** | ubuntu-latest |
+| (b) ホスト外比較 (aexlo) | `verify/aexlo/`（雛形。実装は Issue #4）+ workflow_dispatch (win+mac matrix) | 旧 SHA 版と候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較 | CI (windows-latest / macos-26 arm64) |
+| (c) 実 AE 検証 (ae-a8n) | `verify/ae-a8n/`（雛形。実装は Issue #4） | 実 AE で旧版プロジェクトを開き値読戻し・変更・描画・固有条件確認 | AE が入った macOS/Windows ホスト |
 
 ### 失敗分類
 
 - (a) `cargo fmt/clippy/test` の失敗。全て修正必須（品質ゲート 1）。
 - (b) 未実装 suite / stub / timeout / 描画差分超過を区別して報告する
-  （実装は Issue #4/#6 で `verify/aexlo/` に整備）。
+  （実装は Issue #4 で `verify/aexlo/` に整備）。
 - (c) ホスト側の失敗（ロード不可・パラメータ読戻し不一致・描画不一致）。
   「build 成功」は「host が受け入れた」の証明ではない。
 
