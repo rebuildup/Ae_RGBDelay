@@ -2,7 +2,7 @@
  * Contract re-extraction check (Issue #4).
  *
  * Re-extracts the render-core contract values directly from the legacy sources
- * (RGBDelay.h/.cpp, PiPL .r/.rc) and compares them with verify/contract/contract.json.
+ * (RGBDelay.h/.cpp, PiPL .r/.rc) and compares them with verify/contract/legacy.json.
  * Exit code 0 = identical, 1 = drift (either the sources or the fixtures moved).
  *
  * Run: bun verify/contract/extract.ts
@@ -26,7 +26,7 @@ function check(label: string, actual: unknown, expected: unknown) {
   if (a !== e) fail.push(`${label}: source=${a} contract=${e}`);
 }
 
-const contract = JSON.parse(readFileSync(`${repoRoot}verify/contract/contract.json`, "utf8"));
+const contract = JSON.parse(readFileSync(`${repoRoot}verify/contract/legacy.json`, "utf8"));
 const h = read("RGBDelay.h");
 const cpp = read("RGBDelay.cpp");
 const r = read("RGBDelayPiPL.r");
@@ -141,4 +141,4 @@ if (fail.length > 0) {
   for (const f of fail) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("contract.json matches the legacy sources (all extracted values identical)");
+console.log("legacy.json matches the legacy sources (all extracted values identical)");

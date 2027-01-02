@@ -14,7 +14,7 @@
 ```sh
 mise install            # bun / xcodegen 等のツール
 mise run skills-bootstrap   # skills-lock.json から .agents/skills/ を復元
-mise run test:core      # Rust コアの局所試験（core/ 追加後。Issue #4）
+mise run test:core      # Rust コアの局所試験（crates/ 追加後。Issue #4）
 ```
 
 ## 作業の流れ

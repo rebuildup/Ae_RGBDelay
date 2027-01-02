@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies the extracted kernel (ref/kernel/rgbdelay_kernel.inc) is an EXACT
+# Verifies the extracted kernel (ref/rgbdelay_kernel.inc) is an EXACT
 # full-range copy of RGBDelay.cpp lines 11-163 at the pinned baseline SHA
 # (the kernel was removed from the working-tree RGBDelay.cpp when it moved to
 # the Rust core - Issue #4). Full-diff comparison: no line may differ in
@@ -7,7 +7,7 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 baseline_sha="428212af2793f27e65af5fab483c55a396c7b7ba"
-inc="$repo_root/ref/kernel/rgbdelay_kernel.inc"
+inc="$repo_root/ref/rgbdelay_kernel.inc"
 first_src_line=11
 last_src_line=163
 # The .inc carries a 9-line provenance header; the kernel body starts right after.

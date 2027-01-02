@@ -134,7 +134,7 @@
       <Culture>0x0409</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>$(ProjectDir)..\core\target\release\rgbdelay_render.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(ProjectDir)..\crates\target\release\rgbdelay_render.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ShowProgress>NotSet</ShowProgress>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
@@ -150,7 +150,7 @@
     </Link>
     <PreBuildEvent>
       <Message>Building the Rust render core (Issue #4, docs/build-rust-core.md)</Message>
-      <Command>cd /D "$(ProjectDir)..\core" &amp;&amp; cargo build --release -p render-ffi</Command>
+      <Command>cd /D "$(ProjectDir)..\crates" &amp;&amp; cargo build --release -p render-ffi</Command>
     </PreBuildEvent>
     <Bscmake>
       <OutputFile>$(IntDir)$(TargetName).bsc</OutputFile>
@@ -195,7 +195,7 @@
       <Culture>0x0409</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>$(ProjectDir)..\core\target\release\rgbdelay_render.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(ProjectDir)..\crates\target\release\rgbdelay_render.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ShowProgress>NotSet</ShowProgress>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
@@ -212,7 +212,7 @@
     </Link>
     <PreBuildEvent>
       <Message>Building the Rust render core (Issue #4, docs/build-rust-core.md)</Message>
-      <Command>cd /D "$(ProjectDir)..\core" &amp;&amp; cargo build --release -p render-ffi</Command>
+      <Command>cd /D "$(ProjectDir)..\crates" &amp;&amp; cargo build --release -p render-ffi</Command>
     </PreBuildEvent>
     <Bscmake>
       <OutputFile>$(IntDir)$(TargetName).bsc</OutputFile>

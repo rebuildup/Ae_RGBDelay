@@ -62,10 +62,11 @@ An Adobe After Effects plugin that applies temporal delay to individual RGB colo
 
 ### macOS (Xcode)
 
-1. Open `Mac/RGBDelay.xcodeproj`
-2. Select RGBDelay scheme
-3. Build product (Cmd+B)
-4. Output: `Mac/Build/Release/RGBDelay.plugin`
+1. `.config/project.yml` が source of truth。`mise run generate` で `RGBDelay.xcodeproj` を生成
+   （生成物は commit しない。CI も同じ flow で生成して build する）
+2. 生成された `RGBDelay.xcodeproj` を開き、RGBDelay scheme で Build product (Cmd+B)
+   （または `mise run build` / `mise run build-release`）
+3. Output: `build/Debug/RGBDelay.plugin` または `build/Release/RGBDelay.plugin`
 
 ## Parameters
 

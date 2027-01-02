@@ -9,10 +9,18 @@ on:
     branches: [ main, master, develop ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   preflight:
     name: Preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
     steps:
@@ -46,6 +54,7 @@ jobs:
             sdk_file: AfterEffectsSDK_25.6_61_win.zip
     
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
@@ -315,7 +324,7 @@ jobs:
           
           mkdir -p "$SDK_ROOT/Template"
           echo "SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
-          rm -f ../../AE_SDK.zip 2>/dev/null || true
+          rm -f ../../AE_SDK.zip
           set -e
 
       - name: Extract and Setup SDK (Windows)
@@ -442,8 +451,9 @@ jobs:
             Write-Host "BuildAll.sln not found (not required for plugin build)"
           }
           
-          # Always succeed this step
-          exit 0
+          # SDK dependency build is best-effort by design: msbuild failures are
+          # captured above and reported, but do not fail this step.
+        
 
       - name: Copy plugin to SDK Template directory (Mac)
         if: matrix.platform == 'mac'
@@ -486,6 +496,14 @@ jobs:
           Write-Host "Plugin copied to: $pluginDir"
           Add-Content -Path $env:GITHUB_ENV -Value "PLUGIN_DIR=$pluginDir"
 
+      - name: Install XcodeGen (Mac)
+        if: matrix.platform == 'mac'
+        run: brew install xcodegen
+
+      - name: Set up Rust toolchain (Mac)
+        if: matrix.platform == 'mac'
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Build Plugin (Mac)
         if: matrix.platform == 'mac'
         run: |
@@ -497,10 +515,18 @@ jobs:
           mkdir -p "$PLUGIN_BUILD_DIR"
           export AE_PLUGIN_BUILD_DIR="$PLUGIN_BUILD_DIR"
           
-          cd "$PLUGIN_DIR/Mac"
+          cd "$PLUGIN_DIR"
+          
+          # .config/project.yml expands ${AE_SDK_ROOT}; the SDK setup step
+          # exports SDK_ROOT (the Examples dir), so AE_SDK_ROOT is its parent.
+          export AE_SDK_ROOT="$(cd "$SDK_ROOT/.." && pwd)"
+          
+          # The .xcodeproj is a generated artifact; .config/project.yml is the
+          # source of truth (same flow as `mise run generate`).
+          xcodegen generate --spec .config/project.yml --project .
           
           if [ ! -f "RGBDelay.xcodeproj/project.pbxproj" ]; then
-            echo "Error: Xcode project not found"
+            echo "Error: Xcode project generation failed"
             ls -la
             exit 1
           fi
@@ -529,7 +555,7 @@ jobs:
             HEADER_SEARCH_PATHS="$SDK_ROOT/Headers $SDK_ROOT/Util $SDK_ROOT/Headers/SP $SDK_ROOT/Resources" \
             REZ_SEARCH_PATHS="$SDK_ROOT/Headers $SDK_ROOT/Headers/SP $SDK_ROOT/Resources" \
             GCC_SYMBOLS_PRIVATE_EXTERN=NO \
-            EXPORTED_SYMBOLS_FILE="$(pwd)/RGBDelay.exp" \
+            EXPORTED_SYMBOLS_FILE="$(pwd)/Mac/RGBDelay.exp" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -540,7 +566,7 @@ jobs:
           if [ $BUILD_EXIT_CODE -ne 0 ]; then
             echo "::error::xcodebuild failed with exit code $BUILD_EXIT_CODE"
             echo "Last 100 lines of build log:"
-            tail -100 "$BUILD_LOG" || true
+            tail -100 "$BUILD_LOG" || echo "::warning::could not read the tail of the build log"
             echo "Full build log saved to: $BUILD_LOG"
             exit 1
           fi
@@ -568,7 +594,7 @@ jobs:
 
             echo "=== Verifying Plugin Bundle Structure ==="
             echo "Plugin path: $PLUGIN_PATH"
-            ls -laR "$PLUGIN_PATH" || true
+            ls -laR "$PLUGIN_PATH"
             
             BINARY_PATH="$PLUGIN_PATH/Contents/MacOS/RGBDelay"
             RSRC_PATH="$PLUGIN_PATH/Contents/Resources/RGBDelay.rsrc"
@@ -590,18 +616,18 @@ jobs:
             
             # Verify binary architectures
             echo "Binary architectures:"
-            file "$BINARY_PATH" || true
-            lipo -info "$BINARY_PATH" || true
+            file "$BINARY_PATH" || echo "::warning::file(1) inspection failed"
+            lipo -info "$BINARY_PATH" || echo "::warning::lipo inspection failed"
             
             # Verify exported symbols
             echo "Verifying exported entry points..."
             echo "All exported symbols:"
-            nm -gU "$BINARY_PATH" | head -20 || true
+            nm -gU "$BINARY_PATH" | head -20 || echo "::warning::nm symbol listing failed"
             
             nm -gU "$BINARY_PATH" | grep -q " _EffectMain$" || {
               echo "::error::EffectMain not exported"
               echo "Available exports containing 'Effect' or 'Main':"
-              nm -gU "$BINARY_PATH" | grep -iE "(effect|main)" || true
+              nm -gU "$BINARY_PATH" | grep -iE "(effect|main)" || echo "(no matching exports)"
               exit 1
             }
             nm -gU "$BINARY_PATH" | grep -q " _PluginDataEntryFunction2$" || {
@@ -623,7 +649,7 @@ jobs:
             else
               echo "::error::PiPL resource does not contain 'EffectMain' entry point"
               echo "PiPL resource content:"
-              strings "$RSRC_PATH" || true
+              strings "$RSRC_PATH" || echo "(strings unavailable)"
               exit 1
             fi
 
@@ -642,9 +668,9 @@ jobs:
           else
             echo "::error::Build artifact not found"
             echo "Build directory contents:"
-            find build -type f -o -type d | head -30 || true
+            find build -type f -o -type d | head -30 || echo "::warning::find on build/ failed"
             echo "Searching for any .plugin files:"
-            find . -name "*.plugin" -o -name "*.o" | head -20 || true
+            find . -name "*.plugin" -o -name "*.o" | head -20 || echo "::warning::find for artifacts failed"
             exit 1
           fi
           
@@ -728,8 +754,28 @@ jobs:
             exit 1
           }
 
-      - name: Code Sign Plugin (Mac)
+      - name: Check code signing secrets (Mac)
         if: matrix.platform == 'mac'
+        id: signsecrets
+        env:
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+          MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
+          MACOS_CODESIGN_PASSWORD: ${{ secrets.MACOS_CODESIGN_PASSWORD }}
+        run: |
+          if [ -n "$MACOS_CODESIGN_IDENTITY" ] && [ -n "$MACOS_CODESIGN_P12" ] && [ -n "$MACOS_CODESIGN_PASSWORD" ]; then
+            echo "have_secrets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Code signing secrets not set; applying ad-hoc signature only"
+          fi
+
+      - name: Apply ad-hoc signature (Mac, signing secrets absent)
+        if: matrix.platform == 'mac' && steps.signsecrets.outputs.have_secrets != 'true'
+        run: |
+          codesign --force --deep --sign - "${{ github.workspace }}/artifacts/RGBDelay.plugin"
+
+      - name: Code Sign Plugin (Mac)
+        if: matrix.platform == 'mac' && steps.signsecrets.outputs.have_secrets == 'true'
         env:
           MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
           MACOS_CODESIGN_P12: ${{ secrets.MACOS_CODESIGN_P12 }}
@@ -739,12 +785,6 @@ jobs:
           set -e
           
           PLUGIN_ARTIFACT_PATH="${{ github.workspace }}/artifacts/RGBDelay.plugin"
-          
-          if [ -z "$MACOS_CODESIGN_IDENTITY" ] || [ -z "$MACOS_CODESIGN_P12" ] || [ -z "$MACOS_CODESIGN_PASSWORD" ]; then
-            echo "::warning::Code signing secrets not set; applying ad-hoc signature only"
-            codesign --force --deep --sign - "$PLUGIN_ARTIFACT_PATH"
-            exit 0
-          fi
           
           if [ ! -d "$PLUGIN_ARTIFACT_PATH" ]; then
             echo "::error::Plugin artifact not found at $PLUGIN_ARTIFACT_PATH"
@@ -791,8 +831,8 @@ jobs:
           
           # Verify identity is available
           echo "Verifying available signing identities..."
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
-          security find-identity -v -p codesigning || true
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || echo "::warning::find-identity on keychain failed"
+          security find-identity -v -p codesigning || echo "::warning::find-identity failed"
           
           # Check if our identity is available
           if ! security find-identity -v -p codesigning | grep -q "$MACOS_CODESIGN_IDENTITY"; then
@@ -815,8 +855,27 @@ jobs:
           # Cleanup
           rm -f "$CERT_PATH"
 
-      - name: Notarize Plugin (Mac)
+      - name: Check notarization secrets (Mac)
         if: matrix.platform == 'mac'
+        id: notarysecrets
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+        run: |
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_ID_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Notarization secrets not set; skipping notarization"
+          elif [ -z "$MACOS_CODESIGN_IDENTITY" ]; then
+            echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No code signing identity; skipping notarization (ad-hoc signed plugins cannot be notarized)"
+          else
+            echo "have_secrets=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notarize Plugin (Mac)
+        if: matrix.platform == 'mac' && steps.notarysecrets.outputs.have_secrets == 'true'
         continue-on-error: true
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -827,16 +886,6 @@ jobs:
           set -e
           
           PLUGIN_ARTIFACT_PATH="${{ github.workspace }}/artifacts/RGBDelay.plugin"
-          
-          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_ID_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
-            echo "::warning::Notarization secrets not set; skipping notarization"
-            exit 0
-          fi
-          
-          if [ -z "$MACOS_CODESIGN_IDENTITY" ]; then
-            echo "::warning::No code signing identity; skipping notarization (ad-hoc signed plugins cannot be notarized)"
-            exit 0
-          fi
           
           if [ ! -d "$PLUGIN_ARTIFACT_PATH" ]; then
             echo "::error::Plugin artifact not found at $PLUGIN_ARTIFACT_PATH"
@@ -865,7 +914,7 @@ jobs:
               echo "::notice::The plugin is notarized and will be verified online by macOS"
             else
               echo "Verifying notarization..."
-              xcrun stapler validate "$PLUGIN_ARTIFACT_PATH" || true
+              xcrun stapler validate "$PLUGIN_ARTIFACT_PATH" || echo "::warning::stapler validate reported a problem"
             fi
             
             echo "✓ Notarization completed successfully"

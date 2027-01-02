@@ -2,15 +2,15 @@
 
 旧 `RGBDelay.cpp` の**画素合成カーネルを改変なしでcompile**し、固定入力に対する
 期待値（golden）を生成する参照harness。Rust core は生成された golden と
-バイト完全一致しなければならない（`core/render-core/tests/golden.rs`）。
+バイト完全一致しなければならない（`crates/render-core/tests/golden.rs`）。
 
 ## 構成
 
 | ファイル | 役割 |
 |---|---|
-| `kernel/rgbdelay_kernel.inc` | 旧 `RGBDelay.cpp` lines 11-163 の**逐語抽出**（ゼロ画素定数・`kMaxChannelSources`・`RGBDelayIterateRefcon`・`get_channel_ptr`・`RGBDelayIterateT`/8/16 wrapper・`safe_sub`・`compute_fast_flag`）。1行も改変していない |
-| `ae_stub/ae_stub.h` | カーネルが触れる AE 型の最小stub（`PF_Pixel`/`PF_Pixel16`/`A_long`/`PF_Boolean`/`PF_Err`/`MAX`。メモリ配置はSDK準拠） |
-| `harness/harness.cpp` | 固定入力生成（決定論的PRNG）・旧 `Render()` のカーネル駆動部の再現・raw dump + manifest.json 出力・bench用 `rgbdelay_ref_compose()` C ABI |
+| `rgbdelay_kernel.inc` | 旧 `RGBDelay.cpp` lines 11-163 の**逐語抽出**（ゼロ画素定数・`kMaxChannelSources`・`RGBDelayIterateRefcon`・`get_channel_ptr`・`RGBDelayIterateT`/8/16 wrapper・`safe_sub`・`compute_fast_flag`）。1行も改変していない |
+| `ae_stub.h` | カーネルが触れる AE 型の最小stub（`PF_Pixel`/`PF_Pixel16`/`A_long`/`PF_Boolean`/`PF_Err`/`MAX`。メモリ配置はSDK準拠） |
+| `harness.cpp` | 固定入力生成（決定論的PRNG）・旧 `Render()` のカーネル駆動部の再現・raw dump + manifest.json 出力・bench用 `rgbdelay_ref_compose()` C ABI |
 | `check-extract.sh` | `.inc` の全行が旧 `RGBDelay.cpp` に byte-for-byte 含まれることを検査 |
 | `Makefile` | `make -C ref`（-O2 build）/ `make -C ref golden` / `make -C ref extract-check` |
 
@@ -47,6 +47,6 @@ git diff --exit-code -- verify/golden   # 再生成がコミット済み期待�
 | 透過・最大α | 全ケースのα格子（0 / 255 / 32768）＋ `stride_padding_alpha` |
 | 反例（チャンネル入れ替え・α合計・境界off-by-oneを検出） | `counterexample_channels` |
 
-各ケース × 深度 8/16（32bpc は旧契約外。`docs/spec/render-core-contract.md` §3）。
+各ケース × 深度 8/16（32bpc は旧契約外。`docs/render-core-contract.md` §3）。
 行末の余白（stride padding）は `0xCC` で埋め、旧実装が余白に触れないことも
 golden で固定する。

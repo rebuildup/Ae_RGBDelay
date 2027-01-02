@@ -64,7 +64,7 @@ async function main() {
   // Step 9: max-alpha composition on semi-transparent sources.
   // Step 12: readback equivalence old vs candidate on the same project copy.
 
-  console.log(JSON.stringify({ results, workDir }, null, 2));
+  console.log(JSON.stringify({ results, expectedDefaults: EXPECTED_DEFAULTS, workDir }, null, 2));
   process.exit(results.some((r) => r.status !== "OK" && r.status !== "SKIPPED") ? 1 : 0);
 }
 
