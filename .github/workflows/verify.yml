@@ -1,0 +1,135 @@
+# Manual verification workflows (SUPERVISION.md 5.5, ADR-0003).
+# Heavy, SDK/OS-dependent comparisons that do not run on push/PR:
+#   aexlo-compare: loads the OLD-sha binary and the CANDIDATE binary in
+#   separate processes (aexlo) on win x64 / mac arm64, renders identical
+#   inputs, compares raw dumps, and classifies failures.
+#
+# STATUS: NOT_RUN until the AE_SDK_DOWNLOAD_TOKEN secret is restored - the
+# comparison binaries require a real SDK build. When the token is absent the
+# job records an explicit NOT_RUN notice and exits successfully WITHOUT
+# claiming verification (ADR-0003 NOT_RUN 1/2).
+name: Verify (aexlo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      old_sha:
+        description: "Legacy baseline SHA to build and compare"
+        required: true
+      new_sha:
+        description: "Candidate SHA to build and compare"
+        required: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# NOTE: the quiet-environment kernel bench job lives in .github/workflows/
+
+permissions:
+  contents: read
+
+jobs:
+  # Quiet-environment kernel bench (supervision ruling: improvement proof on the
+  # primary heavy loads is FINAL only when re-measured here - ADR-0005).
+  # GitHub-hosted runners are single-tenant, unlike the shared dev box.
+  bench:
+    name: Kernel bench (quiet environment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Run criterion benches (rust core vs legacy reference, cc -O2, -ffp-contract=off, peak RSS recorded)
+        run: |
+          /usr/bin/time -v -o bench-time.log \
+            cargo bench --manifest-path crates/Cargo.toml --bench kernel
+          grep -E "Maximum resident set size|Elapsed" bench-time.log \
+            || echo "::warning::no peak-RSS/elapsed lines found in bench-time.log"
+
+      - name: Aggregate results (incl. peak memory)
+        run: |
+          bun verify/bench/aggregate.ts --out verify/bench/results-ci.json --peak-rss-file bench-time.log
+          cat verify/bench/results-ci.json
+
+      - name: Upload bench results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: |
+            verify/bench/results-ci.json
+            crates/target/criterion
+
+  aexlo-compare:
+    name: aexlo old-vs-new (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        id: secrets
+        env:
+          AE_SDK_DOWNLOAD_TOKEN: ${{ secrets.AE_SDK_DOWNLOAD_TOKEN }}
+        run: |
+          if [ -n "$AE_SDK_DOWNLOAD_TOKEN" ]; then
+            echo "have_token=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::NOT_RUN - AE_SDK_DOWNLOAD_TOKEN is absent; the aexlo comparison requires real SDK builds and is recorded as NOT_RUN (ADR-0003)."
+          fi
+
+      - name: Install bun
+        if: steps.secrets.outputs.have_token == 'true'
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install Rust (stable)
+        if: steps.secrets.outputs.have_token == 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build candidate plugin (${{ inputs.new_sha }})
+        if: steps.secrets.outputs.have_token == 'true'
+        run: |
+          git fetch origin ${{ inputs.new_sha }}
+          # The SDK download and .aex/.plugin build steps mirror
+          # .github/workflows/build.yml (SDK 25.6, token-authenticated).
+          # TODO(token-restored): factor the SDK download into a shared
+          # composite action so build.yml and verify.yml cannot drift.
+          echo "see .github/workflows/build.yml for the SDK download + build steps"
+
+      - name: Build legacy plugin (${{ inputs.old_sha }})
+        if: steps.secrets.outputs.have_token == 'true'
+        run: |
+          git worktree add .tmp/old ${{ inputs.old_sha }}
+          echo "same SDK build steps as the candidate"
+
+      - name: Build and run the aexlo comparison driver (pinned =0.4.0)
+        if: steps.secrets.outputs.have_token == 'true'
+        run: |
+          cargo build --release --locked --manifest-path verify/aexlo/Cargo.toml
+          verify/aexlo/target/release/rgbdelay-aexlo-driver compare \
+            --old .tmp/old/RGBDelay.aex \
+            --new ./RGBDelay.aex \
+            --sha-old "${{ inputs.old_sha }}" \
+            --sha-new "${{ inputs.new_sha }}"
+
+      - name: Record NOT_RUN (no token)
+        if: steps.secrets.outputs.have_token != 'true'
+        run: |
+          mkdir -p verify/aexlo/results
+          cat > verify/aexlo/results/not-run.json <<'EOF'
+          { "status": "NOT_RUN", "reason": "AE_SDK_DOWNLOAD_TOKEN absent; SDK builds unavailable (ADR-0003)" }
+          EOF
+          cat verify/aexlo/results/not-run.json

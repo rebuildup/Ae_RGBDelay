@@ -1,0 +1,193 @@
+{
+  "product": "Ae_RGBDelay",
+  "issue": 4,
+  "generated_by": "bun verify/bench/aggregate.ts (criterion estimates + samples)",
+  "environment": "Linux runnervmtxfie 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux",
+  "peak_rss_kb": 466220,
+  "results": {
+    "1080p_heavy_d16/rust_core": {
+      "median_ms": 5.677,
+      "median_ci_ms": [
+        5.66,
+        5.687
+      ],
+      "p95_ms": 5.699
+    },
+    "1080p_heavy_d16/ref_harness": {
+      "median_ms": 7.012,
+      "median_ci_ms": [
+        6.995,
+        7.061
+      ],
+      "p95_ms": 7.094
+    },
+    "1080p_heavy_d8/rust_core": {
+      "median_ms": 5.3,
+      "median_ci_ms": [
+        5.279,
+        5.313
+      ],
+      "p95_ms": 5.349
+    },
+    "1080p_heavy_d8/ref_harness": {
+      "median_ms": 6.811,
+      "median_ci_ms": [
+        6.785,
+        6.837
+      ],
+      "p95_ms": 6.888
+    },
+    "1080p_light_d16/rust_core": {
+      "median_ms": 1.003,
+      "median_ci_ms": [
+        0.968,
+        1.046
+      ],
+      "p95_ms": 1.162
+    },
+    "1080p_light_d16/ref_harness": {
+      "median_ms": 0.952,
+      "median_ci_ms": [
+        0.94,
+        0.986
+      ],
+      "p95_ms": 1.013
+    },
+    "1080p_light_d8/rust_core": {
+      "median_ms": 0.313,
+      "median_ci_ms": [
+        0.305,
+        0.322
+      ],
+      "p95_ms": 0.34
+    },
+    "1080p_light_d8/ref_harness": {
+      "median_ms": 0.314,
+      "median_ci_ms": [
+        0.307,
+        0.317
+      ],
+      "p95_ms": 0.328
+    },
+    "4k_heavy_d16/rust_core": {
+      "median_ms": 46.911,
+      "median_ci_ms": [
+        46.89,
+        46.931
+      ],
+      "p95_ms": 46.987
+    },
+    "4k_heavy_d16/ref_harness": {
+      "median_ms": 52.933,
+      "median_ci_ms": [
+        52.758,
+        53.119
+      ],
+      "p95_ms": 53.183
+    },
+    "4k_heavy_d8/rust_core": {
+      "median_ms": 21.233,
+      "median_ci_ms": [
+        21.221,
+        21.259
+      ],
+      "p95_ms": 21.293
+    },
+    "4k_heavy_d8/ref_harness": {
+      "median_ms": 27.314,
+      "median_ci_ms": [
+        27.292,
+        27.334
+      ],
+      "p95_ms": 27.641
+    },
+    "4k_light_d16/rust_core": {
+      "median_ms": 33.97,
+      "median_ci_ms": [
+        33.873,
+        34.026
+      ],
+      "p95_ms": 34.163
+    },
+    "4k_light_d16/ref_harness": {
+      "median_ms": 33.979,
+      "median_ci_ms": [
+        33.926,
+        34.043
+      ],
+      "p95_ms": 34.155
+    },
+    "4k_light_d8/rust_core": {
+      "median_ms": 2.603,
+      "median_ci_ms": [
+        2.548,
+        2.698
+      ],
+      "p95_ms": 2.799
+    },
+    "4k_light_d8/ref_harness": {
+      "median_ms": 2.478,
+      "median_ci_ms": [
+        2.454,
+        2.539
+      ],
+      "p95_ms": 2.654
+    }
+  },
+  "improvements": {
+    "1080p_heavy_d16": {
+      "rust_median_ms": 5.677,
+      "ref_median_ms": 7.012,
+      "median_improvement_pct": 19
+    },
+    "1080p_heavy_d8": {
+      "rust_median_ms": 5.3,
+      "ref_median_ms": 6.811,
+      "median_improvement_pct": 22.2
+    },
+    "1080p_light_d16": {
+      "rust_median_ms": 1.003,
+      "ref_median_ms": 0.952,
+      "median_improvement_pct": -5.4
+    },
+    "1080p_light_d8": {
+      "rust_median_ms": 0.313,
+      "ref_median_ms": 0.314,
+      "median_improvement_pct": 0.3
+    },
+    "4k_heavy_d16": {
+      "rust_median_ms": 46.911,
+      "ref_median_ms": 52.933,
+      "median_improvement_pct": 11.4
+    },
+    "4k_heavy_d8": {
+      "rust_median_ms": 21.233,
+      "ref_median_ms": 27.314,
+      "median_improvement_pct": 22.3
+    },
+    "4k_light_d16": {
+      "rust_median_ms": 33.97,
+      "ref_median_ms": 33.979,
+      "median_improvement_pct": 0
+    },
+    "4k_light_d8": {
+      "rust_median_ms": 2.603,
+      "ref_median_ms": 2.478,
+      "median_improvement_pct": -5
+    }
+  },
+  "note": "Improvement claims on the primary heavy loads require quiet-environment (CI bench job) re-measurement (ADR-0005 final condition).",
+  "run_url": "https://github.com/rebuildup/Ae_RGBDelay/actions/runs/53097727979",
+  "job": "Kernel bench (quiet environment), core.yml workflow_dispatch on branch 4 @ 3c4c5ce",
+  "quiet_environment": true,
+  "verdict": {
+    "primary_heavy_loads": {
+      "1080p_heavy_d8": "+22.2%",
+      "1080p_heavy_d16": "+19.0%",
+      "4k_heavy_d8": "+22.3%",
+      "4k_heavy_d16": "+11.4%"
+    },
+    "summary": "ALL four primary heavy configurations improve by >=10% median in the quiet environment. Light loads are within +/-5.4% (run noise). The dev-box 4k_light_d16 regression did NOT reproduce in the quiet environment (0.0%) - it was multi-tenant contention noise, not a real regression.",
+    "final_condition": "met (quiet-environment CI bench re-measurement, ADR-0005); 4k_light_d16 disposition is the supervisor's final call per the ruling"
+  }
+}

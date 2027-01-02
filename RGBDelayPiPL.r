@@ -47,8 +47,8 @@ resource 'PiPL' (16000) {
         },
         /* [8] */
         AE_Effect_Version {
-            524289    /* Calculated from version macros in RGBDelay.h:
-                        MAJOR_VERSION=1, MINOR_VERSION=0, BUG_VERSION=0,
+            557057    /* Calculated from version macros in RGBDelay.h:
+                        MAJOR_VERSION=1, MINOR_VERSION=1, BUG_VERSION=0,
                         STAGE_VERSION=PF_Stage_DEVELOP, BUILD_VERSION=1 */
         },
         /* [9] */

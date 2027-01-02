@@ -1,0 +1,32 @@
+{
+  "case": "three_times_distinct",
+  "condition": "three distinct reference times: three distinct buffers, same geometry, no offsets",
+  "depth": 16,
+  "same_source": false,
+  "width": 24, "height": 16,
+  "in_stride": [200, 204, 208],
+  "out_stride": 200,
+  "origin": {
+    "r": [0, 0],
+    "g": [0, 0],
+    "b": [0, 0],
+    "out": [0, 0]
+  },
+  "size": {
+    "r": [24, 16],
+    "g": [24, 16],
+    "b": [24, 16]
+  },
+  "sha256": {
+    "input_r": "67c143477ce8995fcce3fecad9a607f866a4879f14f88bd7f6a3161ca6019fcc",
+    "input_g": "4cc5ad6c27304f5c51f57bdb855d0934bd9bdd4c48ed452a43df07c01ca16617",
+    "input_b": "28944d4b4ac1ba3af1c0f880b73413527d69c303163e337291caaaf00c608084",
+    "expected": "3e1829f12288779da71d02c38c2859e846ec91a8f9aa1a8d833c16dc0ba45a06"
+  },
+  "max_abs_err": 0, "diff_pixels": 0, "nonfinite": 0,
+  "comparison_provenance": "values are the reference self-comparison at generation; the committed fixtures are asserted equal to 0 by the Rust core golden test (crates/render-core/tests/golden.rs computes max_abs_err/diff bytes and requires byte-exact equality; nonfinite is 0 by construction - integer depths only)",
+  "padding_byte": 204,
+  "generated_by": "ref/harness (g++ -O2, make -C ref golden)",
+  "baseline_sha": "428212af2793f27e65af5fab483c55a396c7b7ba",
+  "kernel_extract": "ref/rgbdelay_kernel.inc (byte-for-byte from RGBDelay.cpp)"
+}
