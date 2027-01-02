@@ -6,8 +6,10 @@ Folded in from PR #3 (branch `chore/macos-aesdk-template`), which targeted SDK
 only), so this scaffold is aligned to SDK 25.6 instead. See ADR-0003.
 
 This migration follows [ae-plugin-template](https://github.com/rebuildup/ae-plugin-template).
-The sources and legacy `Mac/` Xcode project remain in place; the generated
-root-level `RGBDelay.xcodeproj` is NOT authoritative.
+The legacy `Mac/` Xcode project is no longer tracked (it predates the Rust
+render-core link and cannot build current sources); the generated root-level
+`RGBDelay.xcodeproj` from `.config/project.yml` is the macOS build path, in
+CI as well as locally.
 
 ## Local setup (macOS, Xcode, After Effects 2025)
 
@@ -29,11 +31,11 @@ Restart After Effects, apply **RGBDelay** to a test composition, verify output
 and parameter behavior, and record the host version. A successful build or
 bundle verification is **not** evidence that the host works.
 
-- `mise run generate`: rebuild the generated Xcode project from `project.yml`.
+- `mise run generate`: rebuild the generated Xcode project from `.config/project.yml`.
 - `mise run build-release`: build both arm64 and x86_64.
 - `mise run verify-release`: inspect the Release bundle.
 - `mise run uninstall`: move the installed bundle to a timestamped backup.
-- `mise run clean`: delete generated files, not the legacy Mac project.
+- `mise run clean`: delete generated files (`build/`, `RGBDelay.xcodeproj/`).
 
 Keep PiPL match name, registration identifiers and parameter IDs stable.
 SDK headers remain external. Developer ID signing and notarization are out of scope.

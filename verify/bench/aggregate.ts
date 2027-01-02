@@ -2,11 +2,11 @@
  * verify/bench/aggregate.ts (Issue #4, supervision ruling: quiet-environment
  * re-measurement is the final condition for improvement claims)
  *
- * Aggregates criterion output (core/target/criterion/<group>/<bench>/new/)
+ * Aggregates criterion output (crates/target/criterion/<group>/<bench>/new/)
  * into a results JSON with median + p95 per bench and the rust-vs-reference
  * improvement per configuration.
  *
- * Run after `mise run bench:core` (or cargo bench --manifest-path core/Cargo.toml):
+ * Run after `mise run bench:core` (or cargo bench --manifest-path crates/Cargo.toml):
  *   bun verify/bench/aggregate.ts --out verify/bench/results-<date>.json
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -50,7 +50,7 @@ function peakRssKb(): number | null {
 function main() {
   const outIdx = process.argv.indexOf("--out");
   const out = outIdx >= 0 ? process.argv[outIdx + 1] : null;
-  const base = "core/target/criterion";
+  const base = "crates/target/criterion";
   const groups = execSync(`ls ${base}`, { encoding: "utf8" }).trim().split("\n").filter(Boolean);
   const results: Record<string, unknown> = {};
   const improvements: Record<string, unknown> = {};

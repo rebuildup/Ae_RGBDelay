@@ -1,12 +1,12 @@
 // AcRender.h - C ABI boundary declarations for the RGBDelay render core.
 //
-// The implementation lives in core/render-ffi (Rust, staticlib
+// The implementation lives in crates/render-ffi (Rust, staticlib
 // `rgbdelay_render`); the C++ host layer keeps SDK calls, parameter checkout
 // lifetime, time resolution and same-time reference sharing, and delegates the
 // pixel composition (offsets, fast path, per-pixel channel merge) to the core.
 //
-// Contract: docs/spec/render-core-contract.md (Issue #4). The struct layouts
-// below must stay in sync with core/render-ffi/src/lib.rs (AcGeometry,
+// Contract: docs/render-core-contract.md (Issue #4). The struct layouts
+// below must stay in sync with crates/render-ffi/src/lib.rs (AcGeometry,
 // AcBuffer, AcSource, AcParams, AcStatus).
 #ifndef AC_RENDER_H
 #define AC_RENDER_H

@@ -421,7 +421,30 @@ Desktop.ini
 ref/build/
 
 # Rust render-core workspace (Issue #4)
-/core/target/
+/crates/target/
+/crates/build/
 
 # aexlo comparison driver build output (verify/aexlo)
 /verify/aexlo/target/
+
+# Transient scratch / evidence area (guard AG-TMP-001)
+.tmp/
+
+# Local secrets must never be committed (guard AG-SEC-001)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+
+# Xcode user-specific data (machine-local, never shared)
+xcuserdata/
+*.xcuserdatad/
+
+# After Effects auto-save droppings are transient, not assets
+**/Adobe After Effects Auto-Save/
+
+# Generated / legacy Xcode projects are artifacts, not source
+# (project.yml / .config spec is the source of truth; see docs/macos-sdk.md)
+/Mac/RGBDelay.xcodeproj/

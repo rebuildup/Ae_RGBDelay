@@ -4,6 +4,7 @@
 
 [tools]
 bun = "1.4.5"
+rust = "stable"
 xcodegen = "2.46.0"
 
 [env]
@@ -26,57 +27,57 @@ run = "bunx skills update -p -y"
 
 [tasks.sdk-path]
 description = "Print the resolved Adobe After Effects SDK path"
-run = "bash scripts/ae-macos.sh sdk-path"
+run = "bash Mac/ae-macos.sh sdk-path"
 
 [tasks.info]
 description = "Print the plug-in identity declared in the PiPL (name, match name, entry point)"
-run = "bash scripts/ae-macos.sh info"
+run = "bash Mac/ae-macos.sh info"
 
 [tasks.generate]
-run = "bash scripts/ae-macos.sh generate"
+run = "bash Mac/ae-macos.sh generate"
 
 [tasks.build]
-run = "bash scripts/ae-macos.sh build Debug"
+run = "bash Mac/ae-macos.sh build Debug"
 
 [tasks.build-release]
-run = "bash scripts/ae-macos.sh build Release"
+run = "bash Mac/ae-macos.sh build Release"
 
 [tasks.verify]
-run = "bash scripts/ae-macos.sh verify Debug"
+run = "bash Mac/ae-macos.sh verify Debug"
 
 [tasks.verify-release]
-run = "bash scripts/ae-macos.sh verify Release"
+run = "bash Mac/ae-macos.sh verify Release"
 
 [tasks.install]
-run = "bash scripts/ae-macos.sh install Debug"
+run = "bash Mac/ae-macos.sh install Debug"
 
 [tasks.install-release]
-run = "bash scripts/ae-macos.sh install Release"
+run = "bash Mac/ae-macos.sh install Release"
 
 [tasks.uninstall]
-run = "bash scripts/ae-macos.sh uninstall"
+run = "bash Mac/ae-macos.sh uninstall"
 
 [tasks.ae-reveal]
-run = "bash scripts/ae-macos.sh reveal"
+run = "bash Mac/ae-macos.sh reveal"
 
 [tasks.clean]
-run = "bash scripts/ae-macos.sh clean"
+run = "bash Mac/ae-macos.sh clean"
 
 [tasks.check]
 description = "Build and verify locally without installing in After Effects"
-run = ["bash scripts/ae-macos.sh build Debug", "bash scripts/ae-macos.sh verify Debug"]
+run = ["bash Mac/ae-macos.sh build Debug", "bash Mac/ae-macos.sh verify Debug"]
 
-# Rust render-core verification. The core/ workspace (render-core /
+# Rust render-core verification. The crates/ workspace (render-core /
 # render-ffi) is added by the render-core PR (Issue #4); until then the
 # task skips with guidance instead of failing, mirroring core.yml.
 [tasks."test:core"]
-description = "Run SDK-free Rust core checks (fmt/clippy/test/release-test); skip until core/ lands"
+description = "Run SDK-free Rust core checks (fmt/clippy/test/release-test); skip until crates/ lands"
 run = """
-if [ ! -f core/Cargo.toml ]; then
-  echo "core/ workspace not yet present (added by Issue #4); skipping."
+if [ ! -f crates/Cargo.toml ]; then
+  echo "crates/ workspace not yet present (added by Issue #4); skipping."
   exit 0
 fi
-cd core
+cd crates
 cargo fmt --check
 cargo clippy --workspace -- -D warnings
 cargo test --workspace
@@ -84,7 +85,7 @@ cargo test --workspace --release
 """
 
 [tasks."verify:contract"]
-description = "Re-extract the legacy render-core contract and compare with verify/contract/contract.json"
+description = "Re-extract the legacy render-core contract and compare with verify/contract/legacy.json"
 run = "bun verify/contract/extract.ts"
 
 [tasks."verify:golden"]
@@ -93,4 +94,4 @@ run = ["./ref/check-extract.sh", "make -C ref golden", "git diff --exit-code -- 
 
 [tasks."bench:core"]
 description = "Run the criterion kernel benches (Rust core vs the reference harness)"
-run = "cargo bench --manifest-path core/Cargo.toml --bench kernel"
+run = "cargo bench --manifest-path crates/Cargo.toml --bench kernel"

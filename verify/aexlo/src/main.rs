@@ -86,7 +86,7 @@ fn render_one(plugin: &Path, delays: (i32, i32, i32), depth: u8) -> Result<Vec<u
         .map_err(|e| format!("load failed: {e}"))?;
 
     // Contract check inside the driver: the parameter names are part of the
-    // pinned contract (verify/contract/contract.json).
+    // pinned contract (verify/contract/legacy.json).
     for (index, expected) in [
         (1usize, "Red Delay (frames)"),
         (2, "Green Delay (frames)"),

@@ -8,10 +8,10 @@ CXX ?= g++
 # -ffp-contract=off is PINNED: the reference contract is non-contracted FP
 # arithmetic (GCC's default differs per platform; cross-platform bit-identity
 # of float paths is NOT guaranteed as a property of the legacy implementation
-# - see docs/spec/render-core-contract.md 7). RGBDelay's kernel is integer
+# - see docs/render-core-contract.md 7). RGBDelay's kernel is integer
 # only (8/16bpc), so this flag does not change its golden values; it is fixed
 # anyway so the harness stays comparable across products and platforms.
-CXXFLAGS ?= -O2 -ffp-contract=off -std=c++17 -Wall -Wextra -Iae_stub
+CXXFLAGS ?= -O2 -ffp-contract=off -std=c++17 -Wall -Wextra -I.
 HARNESS := build/harness
 GOLDEN_DIR := ../verify/golden/cases
 
@@ -19,9 +19,9 @@ GOLDEN_DIR := ../verify/golden/cases
 
 all: $(HARNESS)
 
-$(HARNESS): harness/harness.cpp ae_stub/ae_stub.h kernel/rgbdelay_kernel.inc
+$(HARNESS): harness.cpp ae_stub.h rgbdelay_kernel.inc
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -o $@ harness/harness.cpp
+	$(CXX) $(CXXFLAGS) -o $@ harness.cpp
 
 golden: $(HARNESS)
 	$(HARNESS) --golden $(GOLDEN_DIR)
