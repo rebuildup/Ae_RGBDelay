@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 : "${AE_PLUGIN_NAME:=}"
 if [[ -z "$AE_PLUGIN_NAME" ]]; then
@@ -116,7 +116,7 @@ do_generate() {
   export AE_SDK_ROOT="$(resolve_sdk)"
   command -v xcodegen >/dev/null 2>&1 ||
     die "xcodegen not found. Run 'mise install' (mise puts it on PATH for tasks)."
-  xcodegen generate --spec "$root/.config/project.yml" --project "$root"
+  xcodegen generate --spec "$root/.config/project.yml" --project "$root" --project-root "$root"
 }
 
 do_build() {
